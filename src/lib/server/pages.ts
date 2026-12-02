@@ -110,6 +110,8 @@ function searchMetadata(page: Page, task: string, trials: readonly TrialRow[]) {
 				description: `See ${page.params.harness} CLI coding benchmark results for ${task}. Compare model and stack results by pass rate and agent runtime.`
 			};
 		case 'run': {
+			// Older exports only have the placeholder heading. New exports own the copy.
+			if (page.title !== `Run ${page.params.run_id}`) return original;
 			const first = trials[0];
 			if (!first) return original;
 			const setups = new Set(trials.map((trial) => `${trial.model} via ${trial.harness}`));
