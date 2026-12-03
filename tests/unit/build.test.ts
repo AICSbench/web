@@ -312,6 +312,11 @@ describe('edge-case build', () => {
 				});
 				// A mean without a standard deviation.
 				task.sections[2].rows[0].stdev_seconds = null;
+				const run = data.pages.find(
+					(page: { path: string }) => page.path === '/runs/run-community-001/'
+				);
+				run.title = 'Claude Code on Laravel';
+				run.description = 'Two Community trials on Laravel.';
 				// No verified rows anywhere on the home page.
 				for (const section of data.pages[0].sections) section.rows = [];
 				// A long label must not run into the chart's value.
@@ -392,6 +397,15 @@ describe('edge-case build', () => {
 		const community = home.indexOf('Run run-community-001<!----></a>');
 		expect(verified).toBeGreaterThan(0);
 		expect(community).toBeGreaterThan(verified);
+	});
+
+	it('uses the exported run copy in prerendered SEO', () => {
+		const doc = html(result.dir, '/runs/run-community-001/');
+		expect(attr(doc, /<h1>([^<]*)<\/h1>/)).toBe('Claude Code on Laravel');
+		expect(attr(doc, /<title>([^<]*)<\/title>/)).toBe('Claude Code on Laravel · AICSbench');
+		expect(attr(doc, /<meta property="og:description" content="([^"]+)"/)).toBe(
+			'Two Community trials on Laravel.'
+		);
 	});
 
 	it('nests community matrices under the community heading', () => {
