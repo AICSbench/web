@@ -8,12 +8,6 @@
 </script>
 
 <PageView {data}>
-	<div class="hero-actions">
-		<span class="action primary"><Link path="/leaderboard/">Cross-task leaderboard</Link></span>
-		<span class="action"><Link path="/compare/">Interactive compare</Link></span>
-		<span class="action"><Link path="/models/">Model catalog</Link></span>
-	</div>
-
 	{#if data.siteStats && (data.siteStats.totalTrials > 0 || data.siteStats.models > 0)}
 		<dl class="kpi-grid" aria-label="Benchmark overview">
 			<div class="kpi-card">
@@ -77,46 +71,6 @@
 </PageView>
 
 <style>
-	.hero-actions {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.6rem;
-		margin: 0 0 1.25rem;
-	}
-
-	.action :global(a) {
-		display: inline-flex;
-		align-items: center;
-		padding: 0.5rem 0.95rem;
-		border-radius: var(--radius-md);
-		border: 1px solid var(--border-strong);
-		background: var(--surface-card);
-		color: var(--text);
-		font-size: 0.9rem;
-		font-weight: 600;
-		text-decoration: none;
-		transition:
-			background-color 0.15s ease,
-			border-color 0.15s ease;
-	}
-
-	.action :global(a:hover) {
-		background: var(--surface-hover);
-		border-color: var(--accent);
-	}
-
-	.action.primary :global(a) {
-		background: var(--btn-primary-bg);
-		border-color: var(--btn-primary-bg);
-		color: #ffffff;
-	}
-
-	.action.primary :global(a:hover) {
-		background: var(--btn-primary-hover);
-		border-color: var(--btn-primary-hover);
-		color: #ffffff;
-	}
-
 	.intro {
 		margin-bottom: 1.5rem;
 	}
