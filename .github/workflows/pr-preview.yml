@@ -2,16 +2,18 @@ name: PR preview
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
 
 permissions: {}
 
 concurrency:
-  group: pr-preview-${{ github.event.pull_request.number }}
+  # Title/body edits must not cancel a real preview already in progress.
+  group: pr-preview-${{ github.event.pull_request.number }}-${{ github.event.action == 'edited' && !github.event.changes.base && github.run_id || 'build' }}
   cancel-in-progress: true
 
 jobs:
   compare:
+    if: github.event.action != 'edited' || github.event.changes.base != null
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions:
