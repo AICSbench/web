@@ -55,7 +55,7 @@
 		align-items: baseline;
 		justify-content: space-between;
 		gap: 0.35rem 0.75rem;
-		margin-bottom: 0.6rem;
+		margin-bottom: 0.45rem;
 	}
 
 	.section-head :global(h2),
@@ -75,28 +75,25 @@
 		list-style: none;
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.35rem 0.45rem;
+		gap: 0.2rem 0.85rem;
 		padding: 0;
 		margin: 0 0 0.85rem;
 		font-size: 0.78rem;
+		color: var(--muted);
 	}
 
 	.fixed li {
 		display: inline-flex;
-		align-items: center;
-		gap: 0.3rem;
-		padding: 0.16rem 0.5rem;
-		border-radius: var(--radius-sm);
-		background: var(--surface);
-		border: 1px solid var(--border);
+		align-items: baseline;
+		gap: 0.25rem;
 	}
 
 	.fixed code {
 		background: transparent;
-		border: 0;
 		padding: 0;
-		font-size: 0.95em;
+		font-size: 0.96em;
 		color: var(--text);
+		opacity: 0.85;
 	}
 
 	.key {

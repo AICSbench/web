@@ -43,121 +43,165 @@
 	</p>
 </header>
 
-<section class="card" aria-labelledby="specifications-heading">
-	<h2 id="specifications-heading">Official specifications</h2>
-	<p class="sub">
-		Published by {model.maker}; sources checked {model.pricing.checkedAt}.
-	</p>
-	<dl class="facts">
-		<dt>Maker</dt>
-		<dd>{model.maker}</dd>
-		<dt>Canonical model ID</dt>
-		<dd><code>{model.canonicalId}</code></dd>
-		<dt>Version / snapshot</dt>
-		<dd>{specifications.exactVersion ?? 'Not available'}</dd>
+<dl class="kpi-grid" aria-label="Model summary">
+	<div class="kpi-card">
 		<dt>Context window</dt>
 		<dd>
 			{#if specifications.contextWindowTokens === null}
-				<span class="unavailable">Not available</span>
+				<span class="unavailable">—</span>
 			{:else}
-				{tokens(specifications.contextWindowTokens)} tokens
-			{/if}
-			{#if specifications.contextWindowNote}
-				<span class="sub"> · {specifications.contextWindowNote}</span>
+				{tokens(specifications.contextWindowTokens)}
+				<span class="kpi-sub">tokens</span>
 			{/if}
 		</dd>
-		<dt>Maximum output</dt>
-		<dd>
-			{#if specifications.maxOutputTokens === null}
-				<span class="unavailable">Not available</span>
-			{:else}
-				{tokens(specifications.maxOutputTokens)} tokens
-			{/if}
-		</dd>
-		<dt>Input modalities</dt>
-		<dd>{specifications.inputModalities?.join(', ') ?? 'Not available'}</dd>
-		<dt>Output modalities</dt>
-		<dd>{specifications.outputModalities?.join(', ') ?? 'Not available'}</dd>
-		<dt>Weights</dt>
-		<dd>
-			{#if specifications.weights}
-				{specifications.weights}
-			{:else}
-				<span class="unavailable">Not available</span>
-			{/if}
-			{#if specifications.weightsNote}
-				<span class="sub"> · {specifications.weightsNote}</span>
-			{/if}
-		</dd>
-		<dt>License</dt>
-		<dd>{specifications.license ?? 'Not available'}</dd>
-		<dt>Trial IDs</dt>
-		<dd>
-			<ul class="inline">
-				{#each [model.canonicalId, ...model.aliases] as id (id)}
-					<li><code>{id}</code></li>
-				{/each}
-			</ul>
-		</dd>
-	</dl>
-	<p class="sub">
-		Only these exact trial IDs map to this profile. Unknown models, unqualified harness defaults and
-		distinct variants are not attributed.
-	</p>
-	<ul class="links">
-		{#each model.sources as source (source.url)}
-			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- external maker source -->
-			<li><a href={source.url}>{source.label}</a></li>
-		{/each}
-	</ul>
-</section>
-
-<section class="card" aria-labelledby="pricing-heading">
-	<h2 id="pricing-heading">Official pricing</h2>
-	<p class="sub">
-		Maker list prices per 1M tokens, checked {model.pricing.checkedAt}. Headline baseline:
-		<strong>{baseline.label}</strong>.
-	</p>
-	<!-- A scrollable region must be focusable so keyboard users can scroll it (WCAG 2.1.1). -->
-	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-	<div class="table-scroll" role="region" aria-labelledby="pricing-heading" tabindex="0">
-		<table class="stacked-table">
-			<caption class="visually-hidden"> Official list prices per million tokens </caption>
-			<thead>
-				<tr>
-					<th scope="col">Tier</th>
-					<th scope="col" class="num">Input</th>
-					<th scope="col" class="num">Cached input</th>
-					<th scope="col" class="num">Output</th>
-				</tr>
-			</thead>
-			<tbody>
-				{#each model.pricing.tiers as tier (tier.label)}
-					<tr>
-						<th scope="row" data-label="Tier">
-							{tier.label}
-							{#if tier.baseline}<span class="badge verified">Headline</span>{/if}
-							{#if tier.note}<br /><span class="sub">{tier.note}</span>{/if}
-						</th>
-						<td class="num" data-label="Input"><Price value={tier.inputUsdPerMillion} /></td>
-						<td class="num" data-label="Cached input">
-							<Price value={tier.cachedInputUsdPerMillion} />
-						</td>
-						<td class="num" data-label="Output"><Price value={tier.outputUsdPerMillion} /></td>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
 	</div>
-	{#if model.pricing.note}
-		<p class="sub">{model.pricing.note}</p>
-	{/if}
-	<p class="sub">
-		These are maker list prices, not gateway or subscription prices. The CLI's separate
-		<code>estimated_api_cost_usd</code> uses a dated OpenRouter base-rate snapshot; see
-		<Link path="/methodology/#prices-and-estimates">Methodology</Link>.
-	</p>
-</section>
+	<div class="kpi-card">
+		<dt>Headline price / 1M</dt>
+		<dd>
+			<Price value={baseline.inputUsdPerMillion} /> / <Price value={baseline.outputUsdPerMillion} />
+			<span class="kpi-sub">in / out · {baseline.label}</span>
+		</dd>
+	</div>
+	<div class="kpi-card">
+		<dt>Verified pass rate</dt>
+		<dd>
+			{#if data.results.totalTrials > 0}
+				{percent(data.results.totalPassed / data.results.totalTrials)}
+				<span class="kpi-sub">
+					{data.results.totalPassed}/{data.results.totalTrials} verified trials
+				</span>
+			{:else}
+				<span class="unavailable">—</span>
+				<span class="kpi-sub">No verified results yet</span>
+			{/if}
+		</dd>
+	</div>
+	<div class="kpi-card">
+		<dt>Maker</dt>
+		<dd>
+			{model.maker}
+			<span class="kpi-sub">{specifications.exactVersion ?? model.canonicalId}</span>
+		</dd>
+	</div>
+</dl>
+
+<div class="spec-grid">
+	<section class="card" aria-labelledby="specifications-heading">
+		<h2 id="specifications-heading">Official specifications</h2>
+		<p class="sub">
+			Published by {model.maker}; sources checked {model.pricing.checkedAt}.
+		</p>
+		<dl class="facts">
+			<dt>Maker</dt>
+			<dd>{model.maker}</dd>
+			<dt>Canonical model ID</dt>
+			<dd><code>{model.canonicalId}</code></dd>
+			<dt>Version / snapshot</dt>
+			<dd>{specifications.exactVersion ?? 'Not available'}</dd>
+			<dt>Context window</dt>
+			<dd>
+				{#if specifications.contextWindowTokens === null}
+					<span class="unavailable">Not available</span>
+				{:else}
+					{tokens(specifications.contextWindowTokens)} tokens
+				{/if}
+				{#if specifications.contextWindowNote}
+					<span class="sub"> · {specifications.contextWindowNote}</span>
+				{/if}
+			</dd>
+			<dt>Maximum output</dt>
+			<dd>
+				{#if specifications.maxOutputTokens === null}
+					<span class="unavailable">Not available</span>
+				{:else}
+					{tokens(specifications.maxOutputTokens)} tokens
+				{/if}
+			</dd>
+			<dt>Input modalities</dt>
+			<dd>{specifications.inputModalities?.join(', ') ?? 'Not available'}</dd>
+			<dt>Output modalities</dt>
+			<dd>{specifications.outputModalities?.join(', ') ?? 'Not available'}</dd>
+			<dt>Weights</dt>
+			<dd>
+				{#if specifications.weights}
+					{specifications.weights}
+				{:else}
+					<span class="unavailable">Not available</span>
+				{/if}
+				{#if specifications.weightsNote}
+					<span class="sub"> · {specifications.weightsNote}</span>
+				{/if}
+			</dd>
+			<dt>License</dt>
+			<dd>{specifications.license ?? 'Not available'}</dd>
+			<dt>Trial IDs</dt>
+			<dd>
+				<ul class="inline">
+					{#each [model.canonicalId, ...model.aliases] as id (id)}
+						<li><code>{id}</code></li>
+					{/each}
+				</ul>
+			</dd>
+		</dl>
+		<p class="sub">
+			Only these exact trial IDs map to this profile. Unknown models, unqualified harness defaults
+			and distinct variants are not attributed.
+		</p>
+		<ul class="links">
+			{#each model.sources as source (source.url)}
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- external maker source -->
+				<li><a href={source.url}>{source.label}</a></li>
+			{/each}
+		</ul>
+	</section>
+
+	<section class="card" aria-labelledby="pricing-heading">
+		<h2 id="pricing-heading">Official pricing</h2>
+		<p class="sub">
+			Maker list prices per 1M tokens, checked {model.pricing.checkedAt}. Headline baseline:
+			<strong>{baseline.label}</strong>.
+		</p>
+		<!-- A scrollable region must be focusable so keyboard users can scroll it (WCAG 2.1.1). -->
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+		<div class="table-scroll" role="region" aria-labelledby="pricing-heading" tabindex="0">
+			<table class="stacked-table">
+				<caption class="visually-hidden"> Official list prices per million tokens </caption>
+				<thead>
+					<tr>
+						<th scope="col">Tier</th>
+						<th scope="col" class="num">Input</th>
+						<th scope="col" class="num">Cached input</th>
+						<th scope="col" class="num">Output</th>
+					</tr>
+				</thead>
+				<tbody>
+					{#each model.pricing.tiers as tier (tier.label)}
+						<tr>
+							<th scope="row" data-label="Tier">
+								{tier.label}
+								{#if tier.baseline}<span class="badge verified">Headline</span>{/if}
+								{#if tier.note}<br /><span class="sub">{tier.note}</span>{/if}
+							</th>
+							<td class="num" data-label="Input"><Price value={tier.inputUsdPerMillion} /></td>
+							<td class="num" data-label="Cached input">
+								<Price value={tier.cachedInputUsdPerMillion} />
+							</td>
+							<td class="num" data-label="Output"><Price value={tier.outputUsdPerMillion} /></td>
+						</tr>
+					{/each}
+				</tbody>
+			</table>
+		</div>
+		{#if model.pricing.note}
+			<p class="sub">{model.pricing.note}</p>
+		{/if}
+		<p class="sub">
+			These are maker list prices, not gateway or subscription prices. The CLI's separate
+			<code>estimated_api_cost_usd</code> uses a dated OpenRouter base-rate snapshot; see
+			<Link path="/methodology/#prices-and-estimates">Methodology</Link>.
+		</p>
+	</section>
+</div>
 
 <section class="card" aria-labelledby="results-heading">
 	<h2 id="results-heading">AICSbench results</h2>
@@ -230,7 +274,13 @@
 								</span>
 							</td>
 							<td class="num" data-label="Passed">
-								{group.passed}/{group.trials}
+								<span class="inline-rate">
+									<span class="mini-bar" aria-hidden="true">
+										<span style:width={`${Math.round((group.passed / group.trials) * 100)}%`}
+										></span>
+									</span>
+									<strong>{group.passed}/{group.trials}</strong>
+								</span>
 								<span class="sub">({percent(group.passed / group.trials)})</span>
 								{#if group.rateLimited > 0}
 									<br /><span class="sub">{group.rateLimited} rate-limited</span>
@@ -281,3 +331,23 @@
 		</ul>
 	</section>
 {/if}
+
+<style>
+	.spec-grid {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1.25rem;
+		align-items: start;
+		margin-bottom: 1.75rem;
+	}
+
+	.spec-grid > .card {
+		margin: 0;
+	}
+
+	@media (max-width: 900px) {
+		.spec-grid {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

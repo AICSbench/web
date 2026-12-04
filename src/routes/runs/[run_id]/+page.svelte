@@ -12,67 +12,103 @@
 	const verified = $derived(first?.verified ?? false);
 	const groups = $derived(run.groups);
 	const combinations = $derived(groups.reduce((count, group) => count + group.rows.length, 0));
+	const passedTrials = $derived(run.trials.filter((trial) => trial.status === 'passed').length);
 	const tokens = (n: number) => n.toLocaleString('en-US');
 	const meanTokens = (n: number) => tokens(Math.round(n));
 </script>
 
 <PageView {data}>
-	<p>
-		{#if verified}<span class="badge verified">Verified run</span>{:else}<span
-				class="badge community"
-			>
-				Community result
-			</span> <span class="sub">Not verified by a maintainer.</span>{/if}
-	</p>
-	<dl class="facts">
-		<dt>Run ID</dt>
-		<dd><code>{data.page.params.run_id}</code></dd>
-		<dt>Task</dt>
-		<dd>
-			<Link path="/tasks/{data.page.params.task}/">{data.page.params.task}</Link>
-			version {data.page.params.task_version}
-		</dd>
-		<dt>Submitter</dt>
-		<dd>
-			{run.submission.submitter.name}
-			{#if run.submission.submitter.github !== null}
-				(<a href="https://github.com/{run.submission.submitter.github}">
-					@{run.submission.submitter.github}
-				</a>){/if}
-		</dd>
-		<dt>Submitted</dt>
-		<dd>{day(run.submission.submitted_at)}</dd>
-		<dt>Notes</dt>
-		<dd>
-			{#if run.submission.notes}{run.submission.notes}{:else}<span class="unavailable">
-					none
-				</span>{/if}
-		</dd>
-		<dt>Platform version</dt>
-		<dd>{run.submission.platform_version}</dd>
-		<dt>Logs</dt>
-		<dd>
-			{#if run.submission.logs_included}<span class="badge verified">
-					Logs available
-				</span>{:else}<span class="unavailable">not included</span>{/if}
-		</dd>
-		<dt>Acceptance suite</dt>
-		<dd><code>{first?.suite_sha256 ?? 'unavailable'}</code></dd>
-		<dt>Raw bundle</dt>
-		<dd>
-			{#if run.bundle !== null}<a href="https://github.com/aicsbench/data/tree/main/{run.bundle}">
-					{run.bundle}
-				</a> on GitHub{:else}<span class="unavailable"> unavailable </span>{/if}
-		</dd>
-		<dt>Downloads</dt>
-		<dd>
-			<ul class="inline">
-				{#each run.files as file (file)}
-					<li><Link path="/{file}">{file.split('/').pop()}</Link></li>
-				{/each}
-			</ul>
-		</dd>
+	<dl class="kpi-grid" aria-label="Run summary">
+		<div class="kpi-card">
+			<dt>Verification</dt>
+			<dd>
+				{#if verified}<span class="badge verified">Verified run</span>{:else}<span
+						class="badge community"
+					>
+						Community result
+					</span><span class="kpi-sub">Not verified by a maintainer.</span>{/if}
+			</dd>
+		</div>
+		<div class="kpi-card">
+			<dt>Trials passed</dt>
+			<dd>
+				{passedTrials}/{run.trials.length}
+				{#if run.trials.length > 0}
+					<span class="kpi-sub">{percent(passedTrials / run.trials.length)} pass rate</span>
+				{/if}
+			</dd>
+		</div>
+		<div class="kpi-card">
+			<dt>Coverage</dt>
+			<dd>
+				{groups.length}
+				{groups.length === 1 ? 'stack' : 'stacks'}
+				<span class="kpi-sub">
+					{combinations}
+					{combinations === 1 ? 'combination' : 'combinations'}
+				</span>
+			</dd>
+		</div>
+		<div class="kpi-card">
+			<dt>Submitted</dt>
+			<dd>
+				{day(run.submission.submitted_at)}
+				<span class="kpi-sub">Platform {run.submission.platform_version}</span>
+			</dd>
+		</div>
 	</dl>
+
+	<section class="card" aria-label="Run metadata">
+		<dl class="facts">
+			<dt>Run ID</dt>
+			<dd><code>{data.page.params.run_id}</code></dd>
+			<dt>Task</dt>
+			<dd>
+				<Link path="/tasks/{data.page.params.task}/">{data.page.params.task}</Link>
+				version {data.page.params.task_version}
+			</dd>
+			<dt>Submitter</dt>
+			<dd>
+				{run.submission.submitter.name}
+				{#if run.submission.submitter.github !== null}
+					(<a href="https://github.com/{run.submission.submitter.github}">
+						@{run.submission.submitter.github}
+					</a>){/if}
+			</dd>
+			<dt>Submitted</dt>
+			<dd>{day(run.submission.submitted_at)}</dd>
+			<dt>Notes</dt>
+			<dd>
+				{#if run.submission.notes}{run.submission.notes}{:else}<span class="unavailable">
+						none
+					</span>{/if}
+			</dd>
+			<dt>Platform version</dt>
+			<dd>{run.submission.platform_version}</dd>
+			<dt>Logs</dt>
+			<dd>
+				{#if run.submission.logs_included}<span class="badge verified">
+						Logs available
+					</span>{:else}<span class="unavailable">not included</span>{/if}
+			</dd>
+			<dt>Acceptance suite</dt>
+			<dd><code>{first?.suite_sha256 ?? 'unavailable'}</code></dd>
+			<dt>Raw bundle</dt>
+			<dd>
+				{#if run.bundle !== null}<a href="https://github.com/aicsbench/data/tree/main/{run.bundle}">
+						{run.bundle}
+					</a> on GitHub{:else}<span class="unavailable"> unavailable </span>{/if}
+			</dd>
+			<dt>Downloads</dt>
+			<dd>
+				<ul class="inline">
+					{#each run.files as file (file)}
+						<li><Link path="/{file}">{file.split('/').pop()}</Link></li>
+					{/each}
+				</ul>
+			</dd>
+		</dl>
+	</section>
 
 	<section class="card" aria-labelledby="stack-summary">
 		<h2 id="stack-summary">Summary by stack</h2>

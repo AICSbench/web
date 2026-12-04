@@ -24,7 +24,7 @@
 	const label = $derived(axisLabel(section.by));
 </script>
 
-<section class="leaderboard" aria-labelledby="{id}-heading">
+<section class="card leaderboard" aria-labelledby="{id}-heading">
 	<SectionHeader {section} id="{id}-heading" level={headingLevel} {status} />
 
 	{#if section.refused !== null}
@@ -77,7 +77,12 @@
 								{/if}
 							</th>
 							<td class="num">
-								<strong>{percent(row.success_rate)}</strong>
+								<span class="inline-rate">
+									<span class="mini-bar" aria-hidden="true">
+										<span style:width={`${Math.round(row.success_rate * 100)}%`}></span>
+									</span>
+									<strong>{percent(row.success_rate)}</strong>
+								</span>
 								<span class="sub">({row.passed}/{row.trials})</span>
 							</td>
 							<td class="num">
@@ -107,22 +112,19 @@
 				</tbody>
 			</table>
 		</div>
-		<div class="charts">
-			<BarChart rows={section.rows} metric="success" {label} />
-			<BarChart rows={section.rows} metric="time" {label} />
-		</div>
+		<details class="charts-toggle" open>
+			<summary>Visual comparison</summary>
+			<div class="charts">
+				<BarChart rows={section.rows} metric="success" {label} />
+				<BarChart rows={section.rows} metric="time" {label} />
+			</div>
+		</details>
 	{/if}
 </section>
 
 <style>
 	.leaderboard {
-		background: var(--surface-card);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-lg);
-		padding: 1.25rem 1.35rem;
-		margin: 1.15rem 0 1.65rem;
-		box-shadow: var(--shadow-sm);
-		min-width: 0;
+		margin-bottom: 1.65rem;
 	}
 
 	th.value {
@@ -135,24 +137,33 @@
 	.refused {
 		background: var(--warn-bg);
 		color: var(--warn-text);
-		border: 1px solid var(--warn-border);
 		padding: 0.7rem 0.95rem;
 		border-radius: var(--radius-md);
 		margin: 0.5rem 0 0;
 	}
 
-	.charts {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
-		gap: 1.25rem 2rem;
-		margin-top: 1.15rem;
-		padding-top: 1.1rem;
+	.charts-toggle {
+		margin-top: 1rem;
+		padding-top: 0.85rem;
 		border-top: 1px solid var(--border);
 	}
 
-	@media (max-width: 600px) {
-		.leaderboard {
-			padding: 1rem;
-		}
+	.charts-toggle > summary {
+		cursor: pointer;
+		font-size: 0.8rem;
+		font-weight: 600;
+		color: var(--muted);
+		user-select: none;
+	}
+
+	.charts-toggle > summary:hover {
+		color: var(--text);
+	}
+
+	.charts {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+		gap: 1.25rem 2.25rem;
+		margin-top: 0.9rem;
 	}
 </style>

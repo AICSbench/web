@@ -40,25 +40,25 @@
 						{text(row)}
 					</span>
 				</div>
-				<svg width="100%" height="12" aria-hidden="true">
-					<rect class="track" x="0" y="1" width="100%" height="10" rx="5" />
+				<svg width="100%" height="10" aria-hidden="true">
+					<rect class="track" x="0" y="1" width="100%" height="8" rx="4" />
 					{#if metric === 'success'}
-						<rect class="bar" x="0" y="1" width="{share(row.success_rate)}%" height="10" rx="5" />
+						<rect class="bar" x="0" y="1" width="{share(row.success_rate)}%" height="8" rx="4" />
 					{:else if row.mean_seconds !== null}
 						<rect
 							class="bar time"
 							x="0"
 							y="1"
 							width="{share(row.mean_seconds)}%"
-							height="10"
-							rx="5"
+							height="8"
+							rx="4"
 						/>
 						{#if row.stdev_seconds !== null && row.stdev_seconds > 0}
 							{@const low = share(Math.max(0, row.mean_seconds - row.stdev_seconds))}
 							{@const high = share(row.mean_seconds + row.stdev_seconds)}
-							<line class="whisker" x1="{low}%" x2="{high}%" y1="6" y2="6" />
-							<line class="whisker" x1="{low}%" x2="{low}%" y1="1.5" y2="10.5" />
-							<line class="whisker" x1="{high}%" x2="{high}%" y1="1.5" y2="10.5" />
+							<line class="whisker" x1="{low}%" x2="{high}%" y1="5" y2="5" />
+							<line class="whisker" x1="{low}%" x2="{low}%" y1="1" y2="9" />
+							<line class="whisker" x1="{high}%" x2="{high}%" y1="1" y2="9" />
 						{/if}
 					{/if}
 				</svg>

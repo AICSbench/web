@@ -15,20 +15,20 @@
 	</div>
 
 	{#if data.siteStats && (data.siteStats.totalTrials > 0 || data.siteStats.models > 0)}
-		<dl class="stats-grid" aria-label="Benchmark overview">
-			<div class="stat-card">
+		<dl class="kpi-grid" aria-label="Benchmark overview">
+			<div class="kpi-card">
 				<dt>Verified trials</dt>
 				<dd>{data.siteStats.verifiedTrials.toLocaleString('en-US')}</dd>
 			</div>
-			<div class="stat-card">
+			<div class="kpi-card">
 				<dt>Tasks</dt>
 				<dd>{data.siteStats.tasks.toLocaleString('en-US')}</dd>
 			</div>
-			<div class="stat-card">
+			<div class="kpi-card">
 				<dt>Published runs</dt>
 				<dd>{data.siteStats.runs.toLocaleString('en-US')}</dd>
 			</div>
-			<div class="stat-card">
+			<div class="kpi-card">
 				<dt>Model profiles</dt>
 				<dd>{data.siteStats.models.toLocaleString('en-US')}</dd>
 			</div>
@@ -49,22 +49,20 @@
 	</div>
 
 	{#if data.latestRuns.length > 0}
-		<section class="latest-section" aria-labelledby="latest-runs">
+		<section class="card latest-section" aria-labelledby="latest-runs">
 			<h2 id="latest-runs">Latest runs</h2>
-			<ul class="runs-grid">
-				{#each data.latestRuns as run (run.path)}
-					<li class="run-card">
-						<div class="run-top">
+			<ul class="runs-list">
+				{#each data.latestRuns.slice(0, 6) as run (run.path)}
+					<li class="run-row">
+						<div class="run-main">
 							<Link path={run.path}>{run.title}</Link>
-							{#if run.verified}<span class="badge verified">Verified</span>{:else}<span
-									class="badge community"
-								>
-									Community
-								</span>{/if}
-						</div>
-						<div class="run-meta">
 							<span class="sub">{run.task} v{run.task_version} · {day(run.submitted_at)}</span>
 						</div>
+						{#if run.verified}<span class="badge verified">Verified</span>{:else}<span
+								class="badge community"
+							>
+								Community
+							</span>{/if}
 					</li>
 				{/each}
 			</ul>
@@ -97,7 +95,6 @@
 		font-size: 0.9rem;
 		font-weight: 600;
 		text-decoration: none;
-		box-shadow: var(--shadow-sm);
 		transition:
 			background-color 0.15s ease,
 			border-color 0.15s ease;
@@ -120,90 +117,54 @@
 		color: #ffffff;
 	}
 
-	.stats-grid {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(10.5rem, 100%), 1fr));
-		gap: 0.75rem;
-		margin: 0 0 1.5rem;
-	}
-
-	.stat-card {
-		background: var(--surface-card);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-md);
-		padding: 0.85rem 1rem;
-		box-shadow: var(--shadow-sm);
-	}
-
-	.stat-card dt {
-		color: var(--muted);
-		font-size: 0.78rem;
-		font-weight: 600;
-		text-transform: uppercase;
-		letter-spacing: 0.04em;
-		margin-bottom: 0.2rem;
-	}
-
-	.stat-card dd {
-		margin: 0;
-		font-size: 1.5rem;
-		font-weight: 750;
-		letter-spacing: -0.02em;
-		font-variant-numeric: tabular-nums;
-	}
-
 	.intro {
 		margin-bottom: 1.5rem;
 	}
 
-	.latest-section {
-		margin: 1.5rem 0 2rem;
-	}
-
 	.latest-section h2 {
 		margin-top: 0;
+		margin-bottom: 0.75rem;
 	}
 
-	.runs-grid {
+	.runs-list {
 		list-style: none;
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(18rem, 100%), 1fr));
-		gap: 0.65rem;
 		padding: 0;
 		margin: 0;
 	}
 
-	.run-card {
-		background: var(--surface-card);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-md);
-		padding: 0.8rem 0.95rem;
-		box-shadow: var(--shadow-sm);
-		transition: border-color 0.15s ease;
-	}
-
-	.run-card:hover {
-		border-color: var(--border-strong);
-	}
-
-	.run-top {
+	.run-row {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		gap: 0.35rem 0.5rem;
-		font-weight: 600;
+		gap: 0.35rem 1rem;
+		padding: 0.65rem 0;
+		border-bottom: 1px solid var(--border);
 	}
 
-	.run-top :global(a) {
+	.run-row:first-child {
+		padding-top: 0.2rem;
+	}
+
+	.run-row:last-child {
+		border-bottom: 0;
+		padding-bottom: 0;
+	}
+
+	.run-main {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.25rem 0.75rem;
+		min-width: 0;
+	}
+
+	.run-main :global(a) {
+		font-weight: 600;
 		text-decoration: none;
 	}
 
-	.run-top :global(a:hover) {
+	.run-main :global(a:hover) {
 		text-decoration: underline;
-	}
-
-	.run-meta {
-		margin-top: 0.3rem;
 	}
 </style>
