@@ -5,7 +5,7 @@
 	--surface-card: #ffffff;
 	--surface-hover: #f1f5f9;
 	--text: #0f172a;
-	--muted: #64748b;
+	--muted: #475569;
 	--border: #e5e7eb;
 	--border-strong: #cbd5e1;
 	--link: #1d4ed8;
@@ -85,6 +85,16 @@
 
 * {
 	box-sizing: border-box;
+}
+
+html {
+	scroll-padding-top: 5rem;
+}
+
+@media (max-width: 600px) {
+	html {
+		scroll-padding-top: 7.5rem;
+	}
 }
 
 @media (prefers-reduced-motion: no-preference) {

@@ -157,10 +157,13 @@ function breadcrumbsFor(page: Page, allPages: readonly Page[]): Crumb[] {
 }
 
 export function breadcrumbJsonLd(crumbs: readonly Crumb[], pageUrl: string): object | undefined {
-	if (crumbs.length <= 1) return undefined;
+	const items = crumbs.filter(
+		(crumb, index) => crumb.path !== undefined || index === crumbs.length - 1
+	);
+	if (items.length <= 1) return undefined;
 	return {
 		'@type': 'BreadcrumbList',
-		itemListElement: crumbs.map((crumb, index) => ({
+		itemListElement: items.map((crumb, index) => ({
 			'@type': 'ListItem',
 			position: index + 1,
 			name: crumb.label,
