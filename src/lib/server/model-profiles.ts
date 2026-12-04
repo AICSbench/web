@@ -5,7 +5,7 @@ import { loadExport } from '../load-export.ts';
 import { MODEL_CATALOG, baselineTier, type ModelEntry } from '../models/catalog.ts';
 import { summarizeModelResults, type ModelResults } from '../models/results.ts';
 import type { Crumb } from '../breadcrumb.ts';
-import { absolute } from './pages.ts';
+import { absolute, breadcrumbJsonLd } from './pages.ts';
 
 export interface ModelIndexEntry {
 	model: ModelEntry;
@@ -40,13 +40,7 @@ export function modelIndexData() {
 			inLanguage: 'en',
 			dateModified: site.info.built_at,
 			isPartOf: { '@type': 'WebSite', name: 'AICSbench', url: siteUrl },
-			breadcrumb: {
-				'@type': 'BreadcrumbList',
-				itemListElement: [
-					{ '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl },
-					{ '@type': 'ListItem', position: 2, name: 'Models', item: url }
-				]
-			},
+			breadcrumb: breadcrumbJsonLd(breadcrumbs, url),
 			mainEntity: {
 				'@type': 'ItemList',
 				numberOfItems: MODEL_CATALOG.length,
@@ -66,7 +60,6 @@ export function modelProfileData(model: ModelEntry) {
 	const path = `/models/${model.slug}/`;
 	const url = absolute(path);
 	const siteUrl = absolute('/');
-	const modelsUrl = absolute('/models/');
 	const results = summarizeModelResults(model, site.trials);
 	const runPaths = new Map(
 		site.pages.filter((page) => page.kind === 'run').map((page) => [page.params.run_id, page.path])
@@ -92,6 +85,7 @@ export function modelProfileData(model: ModelEntry) {
 		properties.push({
 			'@type': 'PropertyValue',
 			name: 'Input price per 1M tokens',
+			description: baseline.label,
 			value: baseline.inputUsdPerMillion,
 			unitText: 'USD'
 		});
@@ -100,6 +94,7 @@ export function modelProfileData(model: ModelEntry) {
 		properties.push({
 			'@type': 'PropertyValue',
 			name: 'Output price per 1M tokens',
+			description: baseline.label,
 			value: baseline.outputUsdPerMillion,
 			unitText: 'USD'
 		});
@@ -122,20 +117,13 @@ export function modelProfileData(model: ModelEntry) {
 			inLanguage: 'en',
 			dateModified: site.info.built_at,
 			about: {
-				'@type': 'Thing',
+				'@type': 'Product',
 				name: model.displayName,
 				identifier: model.canonicalId,
 				additionalProperty: properties
 			},
 			isPartOf: { '@type': 'WebSite', name: 'AICSbench', url: siteUrl },
-			breadcrumb: {
-				'@type': 'BreadcrumbList',
-				itemListElement: [
-					{ '@type': 'ListItem', position: 1, name: 'Home', item: siteUrl },
-					{ '@type': 'ListItem', position: 2, name: 'Models', item: modelsUrl },
-					{ '@type': 'ListItem', position: 3, name: model.displayName, item: url }
-				]
-			}
+			breadcrumb: breadcrumbJsonLd(breadcrumbs, url)
 		}
 	};
 }

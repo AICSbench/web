@@ -14,7 +14,9 @@
 					{#if item.path && index < items.length - 1}
 						<Link path={item.path}>{item.label}</Link>
 					{:else}
-						<span class="current" aria-current="page">{item.label}</span>
+						<span class="current" aria-current={index === items.length - 1 ? 'page' : undefined}>
+							{item.label}
+						</span>
 					{/if}
 				</li>
 			{/each}

@@ -15,8 +15,10 @@
 	] as const;
 
 	function isActive(target: string): boolean {
-		const current = page.url.pathname;
-		return current === target || current.endsWith(target) || current.includes(target);
+		const routeId = page.route.id;
+		if (!routeId) return false;
+		const prefix = target.replace(/\/$/, '');
+		return routeId === prefix || routeId.startsWith(`${prefix}/`);
 	}
 </script>
 
@@ -48,8 +50,9 @@
 		</span>
 		<div class="nav-links">
 			{#each navItems as item (item.path)}
-				<span class="nav-item" class:active={isActive(item.path)}>
-					<Link path={item.path}>{item.label}</Link>
+				{@const active = isActive(item.path)}
+				<span class="nav-item" class:active>
+					<Link path={item.path} aria-current={active ? 'page' : undefined}>{item.label}</Link>
 				</span>
 			{/each}
 		</div>

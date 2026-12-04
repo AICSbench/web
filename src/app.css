@@ -11,6 +11,8 @@
 	--link: #1d4ed8;
 	--link-hover: #1e40af;
 	--accent: #2563eb;
+	--btn-primary-bg: #2563eb;
+	--btn-primary-hover: #1d4ed8;
 	--accent-soft: #eff6ff;
 	--accent-border: #bfdbfe;
 	--bar: #059669;
@@ -58,6 +60,8 @@
 		--link: #60a5fa;
 		--link-hover: #93c5fd;
 		--accent: #3b82f6;
+		--btn-primary-bg: #1d4ed8;
+		--btn-primary-hover: #1e40af;
 		--accent-soft: rgb(37 99 235 / 14%);
 		--accent-border: rgb(59 130 246 / 35%);
 		--bar: #10b981;
@@ -83,8 +87,19 @@
 	box-sizing: border-box;
 }
 
-html {
-	scroll-behavior: smooth;
+@media (prefers-reduced-motion: no-preference) {
+	html {
+		scroll-behavior: smooth;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		transition-duration: 0.01ms !important;
+		animation-duration: 0.01ms !important;
+	}
 }
 
 body {
@@ -262,14 +277,14 @@ dd code {
 }
 
 .btn.primary {
-	background: var(--accent);
-	border-color: var(--accent);
+	background: var(--btn-primary-bg);
+	border-color: var(--btn-primary-bg);
 	color: #ffffff;
 }
 
 .btn.primary:hover {
-	background: var(--link-hover);
-	border-color: var(--link-hover);
+	background: var(--btn-primary-hover);
+	border-color: var(--btn-primary-hover);
 	color: #ffffff;
 }
 

@@ -24,7 +24,7 @@
 	const refusals = $derived(matrix.columns.filter((column) => column.refused !== null));
 </script>
 
-<section class="matrix" aria-labelledby="{id}-heading">
+<section class="card matrix" aria-labelledby="{id}-heading">
 	<SectionHeader {section} id="{id}-heading" level={headingLevel} />
 
 	{#if section.refused !== null}
@@ -116,13 +116,7 @@
 
 <style>
 	.matrix {
-		background: var(--surface-card);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-lg);
-		padding: 1.25rem 1.35rem;
-		margin: 1.15rem 0 1.65rem;
-		box-shadow: var(--shadow-sm);
-		min-width: 0;
+		margin-bottom: 1.65rem;
 	}
 
 	th.value {

@@ -156,7 +156,7 @@ function breadcrumbsFor(page: Page, allPages: readonly Page[]): Crumb[] {
 	return crumbs;
 }
 
-function breadcrumbJsonLd(crumbs: readonly Crumb[], pageUrl: string): object | undefined {
+export function breadcrumbJsonLd(crumbs: readonly Crumb[], pageUrl: string): object | undefined {
 	if (crumbs.length <= 1) return undefined;
 	return {
 		'@type': 'BreadcrumbList',
@@ -208,8 +208,8 @@ function jsonLd(
 			]
 		};
 	}
-	const breadcrumb = breadcrumbJsonLd(crumbs, url);
 	if (page.kind === 'compare' || page.kind === 'methodology') {
+		const breadcrumb = breadcrumbJsonLd(crumbs, url);
 		return {
 			...base,
 			'@type': 'WebPage',

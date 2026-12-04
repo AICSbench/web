@@ -22,7 +22,7 @@
 	const rank = (value: number) => value.toFixed(2);
 </script>
 
-<section class="matrix" aria-labelledby="{id}-heading">
+<section class="card matrix" aria-labelledby="{id}-heading">
 	<h2 id="{id}-heading">{byLabel} across tasks</h2>
 	<p class="sub">
 		Each column is one task version with its own comparison. A refused column shows its message and
@@ -110,13 +110,7 @@
 
 <style>
 	.matrix {
-		background: var(--surface-card);
-		border: 1px solid var(--border);
-		border-radius: var(--radius-lg);
-		padding: 1.25rem 1.35rem;
-		margin: 1.15rem 0 1.65rem;
-		box-shadow: var(--shadow-sm);
-		min-width: 0;
+		margin-bottom: 1.65rem;
 	}
 
 	th.value {

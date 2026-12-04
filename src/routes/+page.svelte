@@ -109,14 +109,14 @@
 	}
 
 	.action.primary :global(a) {
-		background: var(--accent);
-		border-color: var(--accent);
+		background: var(--btn-primary-bg);
+		border-color: var(--btn-primary-bg);
 		color: #ffffff;
 	}
 
 	.action.primary :global(a:hover) {
-		background: var(--link-hover);
-		border-color: var(--link-hover);
+		background: var(--btn-primary-hover);
+		border-color: var(--btn-primary-hover);
 		color: #ffffff;
 	}
 
