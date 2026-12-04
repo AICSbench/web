@@ -54,7 +54,16 @@
 					{#each section.rows as row, index (index)}
 						{@const profile = profileForRowValue(section.by, row.value)}
 						<tr>
-							<td class="num">{index + 1}</td>
+							<td class="num">
+								<span
+									class="rank-pill"
+									class:rank-1={index === 0}
+									class:rank-2={index === 1}
+									class:rank-3={index === 2}
+								>
+									{index + 1}
+								</span>
+							</td>
 							<th scope="row" class="value">
 								{#if profile}
 									<Link path={`/models/${profile.slug}/`}>
@@ -68,7 +77,7 @@
 								{/if}
 							</th>
 							<td class="num">
-								{percent(row.success_rate)}
+								<strong>{percent(row.success_rate)}</strong>
 								<span class="sub">({row.passed}/{row.trials})</span>
 							</td>
 							<td class="num">
@@ -107,10 +116,12 @@
 
 <style>
 	.leaderboard {
+		background: var(--surface-card);
 		border: 1px solid var(--border);
-		border-radius: 8px;
-		padding: 1rem;
-		margin: 1rem 0 1.5rem;
+		border-radius: var(--radius-lg);
+		padding: 1.25rem 1.35rem;
+		margin: 1.15rem 0 1.65rem;
+		box-shadow: var(--shadow-sm);
 		min-width: 0;
 	}
 
@@ -118,19 +129,30 @@
 		font-weight: 600;
 		background: none;
 		overflow-wrap: anywhere;
-		min-width: 9rem;
+		min-width: 10rem;
 	}
 
 	.refused {
 		background: var(--warn-bg);
 		color: var(--warn-text);
-		padding: 0.6rem 0.8rem;
-		border-radius: 6px;
+		border: 1px solid var(--warn-border);
+		padding: 0.7rem 0.95rem;
+		border-radius: var(--radius-md);
+		margin: 0.5rem 0 0;
 	}
 
 	.charts {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
-		gap: 1rem 2rem;
+		grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+		gap: 1.25rem 2rem;
+		margin-top: 1.15rem;
+		padding-top: 1.1rem;
+		border-top: 1px solid var(--border);
+	}
+
+	@media (max-width: 600px) {
+		.leaderboard {
+			padding: 1rem;
+		}
 	}
 </style>

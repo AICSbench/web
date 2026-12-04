@@ -116,28 +116,37 @@
 
 <style>
 	.matrix {
+		background: var(--surface-card);
 		border: 1px solid var(--border);
-		border-radius: 8px;
-		padding: 1rem;
-		margin: 1rem 0 1.5rem;
+		border-radius: var(--radius-lg);
+		padding: 1.25rem 1.35rem;
+		margin: 1.15rem 0 1.65rem;
+		box-shadow: var(--shadow-sm);
 		min-width: 0;
 	}
 
 	th.value {
 		background: none;
 		overflow-wrap: anywhere;
-		min-width: 9rem;
+		min-width: 10rem;
 	}
 
 	.refused,
 	.refusals {
 		background: var(--warn-bg);
 		color: var(--warn-text);
-		padding: 0.6rem 0.8rem 0.6rem 1.6rem;
-		border-radius: 6px;
+		border: 1px solid var(--warn-border);
+		padding: 0.7rem 0.95rem 0.7rem 1.75rem;
+		border-radius: var(--radius-md);
 	}
 
 	.refused {
-		padding-left: 0.8rem;
+		padding-left: 0.95rem;
+	}
+
+	@media (max-width: 600px) {
+		.matrix {
+			padding: 1rem;
+		}
 	}
 </style>

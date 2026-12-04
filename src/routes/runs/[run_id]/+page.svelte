@@ -74,7 +74,7 @@
 		</dd>
 	</dl>
 
-	<section aria-labelledby="stack-summary">
+	<section class="card" aria-labelledby="stack-summary">
 		<h2 id="stack-summary">Summary by stack</h2>
 		<p class="sub">
 			{run.trials.length} trials in {groups.length}
@@ -134,7 +134,7 @@
 	</section>
 
 	{#if data.insights.length > 0}
-		<section aria-labelledby="benchmark-insights">
+		<section class="card" aria-labelledby="benchmark-insights">
 			<h2 id="benchmark-insights">Benchmark Insights</h2>
 			<div class="prose">
 				{#each data.insights as paragraph, index (index)}
@@ -144,7 +144,7 @@
 		</section>
 	{/if}
 
-	<section aria-labelledby="trials">
+	<section class="card" aria-labelledby="trials">
 		<h2 id="trials">Trials by stack</h2>
 		<p class="sub">Expand a stack to see its individual trials.</p>
 		{#each groups as group (group.stack)}
@@ -235,24 +235,33 @@
 <style>
 	.stack-group {
 		border: 1px solid var(--border);
-		border-radius: 8px;
+		border-radius: var(--radius-md);
+		background: var(--surface);
 		margin: 0.75rem 0;
-		padding: 0 0.25rem;
+		padding: 0 0.5rem;
 	}
 
 	.stack-group > summary {
 		cursor: pointer;
-		padding: 0.65rem 0.5rem;
+		padding: 0.7rem 0.5rem;
 		font-weight: 600;
+		border-radius: var(--radius-sm);
+		transition: background-color 0.15s ease;
 	}
 
 	.stack-group > summary:hover {
-		background: var(--surface);
+		background: var(--surface-hover);
+	}
+
+	.stack-group[open] {
+		background: var(--surface-card);
+		padding-bottom: 0.5rem;
 	}
 
 	.stack-group[open] > summary {
 		border-bottom: 1px solid var(--border);
-		margin-bottom: 0.5rem;
+		margin-bottom: 0.65rem;
+		border-radius: 0;
 	}
 
 	.stack-name {

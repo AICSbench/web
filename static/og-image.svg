@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+	<defs>
+		<linearGradient id="canvas" x1="0" y1="0" x2="1" y2="1">
+			<stop offset="0%" stop-color="#0b1120" />
+			<stop offset="55%" stop-color="#0f172a" />
+			<stop offset="100%" stop-color="#0a2529" />
+		</linearGradient>
+		<radialGradient id="glow1" cx="20%" cy="20%" r="60%">
+			<stop offset="0%" stop-color="#2563eb" stop-opacity="0.28" />
+			<stop offset="100%" stop-color="#2563eb" stop-opacity="0" />
+		</radialGradient>
+		<radialGradient id="glow2" cx="85%" cy="80%" r="55%">
+			<stop offset="0%" stop-color="#14b8a6" stop-opacity="0.24" />
+			<stop offset="100%" stop-color="#14b8a6" stop-opacity="0" />
+		</radialGradient>
+		<linearGradient id="logoGrad" x1="0" y1="0" x2="1" y2="1">
+			<stop offset="0%" stop-color="#2563eb" />
+			<stop offset="100%" stop-color="#0d9488" />
+		</linearGradient>
+	</defs>
+	<rect width="1200" height="630" fill="url(#canvas)" />
+	<rect width="1200" height="630" fill="url(#glow1)" />
+	<rect width="1200" height="630" fill="url(#glow2)" />
+	<!-- Subtle grid -->
+	<g stroke="#334155" stroke-opacity="0.22" stroke-width="1">
+		<line x1="0" y1="126" x2="1200" y2="126" />
+		<line x1="0" y1="252" x2="1200" y2="252" />
+		<line x1="0" y1="378" x2="1200" y2="378" />
+		<line x1="0" y1="504" x2="1200" y2="504" />
+		<line x1="200" y1="0" x2="200" y2="630" />
+		<line x1="400" y1="0" x2="400" y2="630" />
+		<line x1="600" y1="0" x2="600" y2="630" />
+		<line x1="800" y1="0" x2="800" y2="630" />
+		<line x1="1000" y1="0" x2="1000" y2="630" />
+	</g>
+	<!-- Outer frame -->
+	<rect x="44" y="44" width="1112" height="542" rx="24" fill="#0f172a" fill-opacity="0.55" stroke="#334155" stroke-opacity="0.7" stroke-width="1.5" />
+	<!-- Brand mark -->
+	<g transform="translate(96, 108)">
+		<rect width="64" height="64" rx="14" fill="url(#logoGrad)" />
+		<rect x="14" y="34" width="9" height="16" rx="2.5" fill="#93c5fd" />
+		<rect x="27.5" y="22" width="9" height="28" rx="2.5" fill="#ffffff" />
+		<rect x="41" y="14" width="9" height="36" rx="2.5" fill="#5eead4" />
+		<text x="84" y="45" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="38" font-weight="700" letter-spacing="-0.02em">AICSbench</text>
+	</g>
+	<!-- Headline -->
+	<text x="96" y="268" fill="#ffffff" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="56" font-weight="800" letter-spacing="-0.03em">AI Coding Agent Benchmark</text>
+	<text x="96" y="328" fill="#94a3b8" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="28" font-weight="400">Reproducible leaderboards across harnesses, models &amp; stacks</text>
+	<!-- Feature pills -->
+	<g transform="translate(96, 384)">
+		<rect x="0" y="0" width="218" height="44" rx="22" fill="#064e3b" fill-opacity="0.7" stroke="#10b981" stroke-opacity="0.5" />
+		<text x="24" y="29" fill="#6ee7b7" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="20" font-weight="600">Verified Trials</text>
+		<rect x="236" y="0" width="268" height="44" rx="22" fill="#1e3a8a" fill-opacity="0.7" stroke="#3b82f6" stroke-opacity="0.5" />
+		<text x="260" y="29" fill="#93c5fd" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="20" font-weight="600">Fixed Acceptance Suites</text>
+		<rect x="522" y="0" width="220" height="44" rx="22" fill="#1e293b" stroke="#475569" />
+		<text x="546" y="29" fill="#e2e8f0" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="20" font-weight="600">Open Data · CC BY 4.0</text>
+	</g>
+	<!-- Decorative mini benchmark bars on bottom right -->
+	<g transform="translate(860, 410)">
+		<rect x="0" y="0" width="240" height="16" rx="8" fill="#1e293b" />
+		<rect x="0" y="0" width="216" height="16" rx="8" fill="#10b981" />
+		<rect x="0" y="32" width="240" height="16" rx="8" fill="#1e293b" />
+		<rect x="0" y="32" width="174" height="16" rx="8" fill="#3b82f6" />
+		<rect x="0" y="64" width="240" height="16" rx="8" fill="#1e293b" />
+		<rect x="0" y="64" width="132" height="16" rx="8" fill="#6366f1" />
+	</g>
+	<text x="96" y="534" fill="#64748b" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20">aicsbench.github.io/web</text>
+</svg>

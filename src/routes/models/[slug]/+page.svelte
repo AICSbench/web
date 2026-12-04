@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import Breadcrumb from '#lib/components/Breadcrumb.svelte';
 	import Link from '#lib/components/Link.svelte';
 	import Metric from '#lib/components/Metric.svelte';
 	import Price from '#lib/components/Price.svelte';
@@ -28,16 +29,21 @@
 	title={`${data.title} · AICSbench`}
 	description={data.description}
 	canonical={data.canonical}
+	ogImage={data.ogImage}
 	jsonLd={data.jsonLd}
 />
 
-<h1>{model.displayName}</h1>
-<p class="lead">
-	{model.maker} model profile. Maker-published specifications and official list prices are shown separately
-	from verified AICSbench results.
-</p>
+<Breadcrumb items={data.breadcrumbs} />
 
-<section aria-labelledby="specifications-heading">
+<header class="page-header">
+	<h1>{model.displayName}</h1>
+	<p class="lead">
+		{model.maker} model profile. Maker-published specifications and official list prices are shown separately
+		from verified AICSbench results.
+	</p>
+</header>
+
+<section class="card" aria-labelledby="specifications-heading">
 	<h2 id="specifications-heading">Official specifications</h2>
 	<p class="sub">
 		Published by {model.maker}; sources checked {model.pricing.checkedAt}.
@@ -106,7 +112,7 @@
 	</ul>
 </section>
 
-<section aria-labelledby="pricing-heading">
+<section class="card" aria-labelledby="pricing-heading">
 	<h2 id="pricing-heading">Official pricing</h2>
 	<p class="sub">
 		Maker list prices per 1M tokens, checked {model.pricing.checkedAt}. Headline baseline:
@@ -153,7 +159,7 @@
 	</p>
 </section>
 
-<section aria-labelledby="results-heading">
+<section class="card" aria-labelledby="results-heading">
 	<h2 id="results-heading">AICSbench results</h2>
 	<p class="sub">
 		Verified trials only. Rows stay separate by task/version, acceptance suite, stack, harness,
@@ -266,7 +272,7 @@
 </section>
 
 {#if model.notes.length > 0}
-	<section aria-labelledby="notes-heading">
+	<section class="card" aria-labelledby="notes-heading">
 		<h2 id="notes-heading">Notes</h2>
 		<ul class="links">
 			{#each model.notes as note (note)}

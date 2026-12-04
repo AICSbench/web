@@ -50,9 +50,9 @@
 
 <style>
 	.multi {
-		border: 1px solid var(--border);
-		border-radius: 6px;
-		background: var(--surface);
+		border: 1px solid var(--border-strong);
+		border-radius: var(--radius-sm);
+		background: var(--surface-card);
 		min-width: 0;
 	}
 
@@ -63,15 +63,16 @@
 
 	summary {
 		cursor: pointer;
-		padding: 0.35rem 0.5rem;
+		padding: 0.42rem 0.6rem;
 		display: grid;
 		grid-template-columns: minmax(5rem, auto) 1fr;
 		gap: 0.5rem;
-		font-size: 0.875rem;
+		font-size: 0.85rem;
 	}
 
 	.label {
 		color: var(--muted);
+		font-weight: 550;
 	}
 
 	.value {
@@ -82,12 +83,12 @@
 
 	.options {
 		display: grid;
-		gap: 0.15rem;
+		gap: 0.2rem;
 		max-height: 12rem;
 		overflow: auto;
-		padding: 0.25rem 0.5rem 0.5rem;
+		padding: 0.35rem 0.6rem 0.55rem;
 		border-top: 1px solid var(--border);
-		font-size: 0.875rem;
+		font-size: 0.85rem;
 	}
 
 	label {

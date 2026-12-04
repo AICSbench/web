@@ -110,17 +110,19 @@
 
 <style>
 	.matrix {
+		background: var(--surface-card);
 		border: 1px solid var(--border);
-		border-radius: 8px;
-		padding: 1rem;
-		margin: 1rem 0 1.5rem;
+		border-radius: var(--radius-lg);
+		padding: 1.25rem 1.35rem;
+		margin: 1.15rem 0 1.65rem;
+		box-shadow: var(--shadow-sm);
 		min-width: 0;
 	}
 
 	th.value {
 		background: none;
 		overflow-wrap: anywhere;
-		min-width: 9rem;
+		min-width: 10rem;
 	}
 
 	.refusal {
@@ -129,5 +131,13 @@
 		font-size: 0.8rem;
 		max-width: 16rem;
 		white-space: normal;
+		text-transform: none;
+		letter-spacing: normal;
+	}
+
+	@media (max-width: 600px) {
+		.matrix {
+			padding: 1rem;
+		}
 	}
 </style>

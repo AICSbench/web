@@ -3,7 +3,8 @@
 // load finds the page whose path splits into the same parameters. No path or
 // slug is ever built here, so any spelling the export uses survives.
 import { loadExport, pageAt, ExportError } from '../load-export.ts';
-import { modelForTrialId, type ModelEntry } from '../models/catalog.ts';
+import { MODEL_CATALOG, modelForTrialId, type ModelEntry } from '../models/catalog.ts';
+import type { Crumb } from '../breadcrumb.ts';
 import type { Page, TrialRow } from '../types/export.ts';
 
 /** The route that renders each page kind. */
@@ -137,26 +138,105 @@ function searchMetadata(page: Page, task: string, trials: readonly TrialRow[]) {
 	}
 }
 
+/** Breadcrumb trail for a page, linking only to paths present in the export. */
+function breadcrumbsFor(page: Page, allPages: readonly Page[]): Crumb[] {
+	if (page.kind === 'home') return [];
+	const has = (path: string) => allPages.some((candidate) => candidate.path === path);
+	const crumbs: Crumb[] = [{ label: 'Home', path: '/' }];
+	const task = page.params.task;
+	if (task && ['harness', 'model', 'stack'].includes(page.kind)) {
+		const taskPath = `/tasks/${task}/`;
+		crumbs.push(has(taskPath) ? { label: task, path: taskPath } : { label: task });
+	}
+	if (page.kind === 'run' && task) {
+		const taskPath = `/tasks/${task}/`;
+		if (has(taskPath)) crumbs.push({ label: task, path: taskPath });
+	}
+	crumbs.push({ label: page.title });
+	return crumbs;
+}
+
+function breadcrumbJsonLd(crumbs: readonly Crumb[], pageUrl: string): object | undefined {
+	if (crumbs.length <= 1) return undefined;
+	return {
+		'@type': 'BreadcrumbList',
+		itemListElement: crumbs.map((crumb, index) => ({
+			'@type': 'ListItem',
+			position: index + 1,
+			name: crumb.label,
+			item: crumb.path ? absolute(crumb.path) : pageUrl
+		}))
+	};
+}
+
 /** schema.org JSON-LD: WebSite on /, Dataset on result pages, WebPage elsewhere. */
-function jsonLd(page: Page, seo: { title: string; description: string }): object {
+function jsonLd(
+	page: Page,
+	seo: { title: string; description: string },
+	crumbs: readonly Crumb[]
+): object {
 	const site = loadExport();
 	const url = absolute(page.path);
+	const siteUrl = absolute('/');
+	const publisher = {
+		'@type': 'Organization',
+		name: 'AICSbench',
+		url: siteUrl,
+		logo: { '@type': 'ImageObject', url: absolute('/og-image.png') }
+	};
 	const base = {
 		'@context': 'https://schema.org',
 		name: seo.title,
 		description: seo.description,
-		url
+		url,
+		inLanguage: 'en'
 	};
-	if (page.kind === 'home') return { ...base, '@type': 'WebSite' };
-	if (page.kind === 'compare' || page.kind === 'methodology')
-		return { ...base, '@type': 'WebPage' };
+	if (page.kind === 'home') {
+		return {
+			...base,
+			'@type': 'WebSite',
+			alternateName: 'AI Coding Stack Benchmark',
+			publisher,
+			dateModified: site.info.built_at,
+			keywords: [
+				'AI coding agent benchmark',
+				'LLM coding benchmark',
+				'Claude Code',
+				'Codex',
+				'OpenCode',
+				'software engineering benchmark'
+			]
+		};
+	}
+	const breadcrumb = breadcrumbJsonLd(crumbs, url);
+	if (page.kind === 'compare' || page.kind === 'methodology') {
+		return {
+			...base,
+			'@type': 'WebPage',
+			isPartOf: { '@type': 'WebSite', name: 'AICSbench', url: siteUrl },
+			dateModified: site.info.built_at,
+			...(breadcrumb ? { breadcrumb } : {})
+		};
+	}
+	const keywords = [
+		'AICSbench',
+		'AI coding benchmark',
+		...(page.params.task ? [page.params.task] : []),
+		...(page.params.harness ? [page.params.harness] : []),
+		...(page.params.model ? [page.params.model] : []),
+		...(page.params.stack ? [page.params.stack] : [])
+	];
 	return {
 		...base,
 		'@type': 'Dataset',
 		license: LICENSE,
 		isAccessibleForFree: true,
-		creator: { '@type': 'Organization', name: 'AICSbench', url: absolute('/') },
+		creator: { '@type': 'Organization', name: 'AICSbench', url: siteUrl },
+		includedInDataCatalog: { '@type': 'DataCatalog', name: 'AICSbench', url: siteUrl },
 		dateModified: site.info.built_at,
+		keywords,
+		measurementTechnique: 'Fixed automated acceptance test suite executed on agent-generated code',
+		variableMeasured: ['Success rate', 'Mean agent time', 'Mean cost'],
 		distribution: [
 			{
 				'@type': 'DataDownload',
@@ -281,12 +361,27 @@ export function pageData(kind: Kind, params: Record<string, string> = {}) {
 		page.params.task ??
 		page.title;
 	const seo = searchMetadata(page, task, runTrials);
+	const breadcrumbs = breadcrumbsFor(page, site.pages);
+	const verifiedTrials = kind === 'home' ? site.trials.filter((trial) => trial.verified).length : 0;
+	const uniqueTasks = kind === 'home' ? new Set(site.meta.tasks.map((entry) => entry.id)).size : 0;
 	return {
 		page,
 		seo,
 		taskName: task,
 		canonical: absolute(page.path),
-		jsonLd: jsonLd(page, seo),
+		ogImage: absolute('/og-image.png'),
+		breadcrumbs,
+		jsonLd: jsonLd(page, seo, breadcrumbs),
+		siteStats:
+			kind === 'home'
+				? {
+						verifiedTrials,
+						totalTrials: site.trials.length,
+						runs: runPages.length,
+						tasks: uniqueTasks,
+						models: MODEL_CATALOG.length
+					}
+				: null,
 		// A catalog profile for the model a /tasks/<task>/models/<model>/ page names.
 		profile: kind === 'model' ? pageProfile(page, site.trials) : null,
 		// A provider badge for harness and harness + model rows, where one row holds one provider.

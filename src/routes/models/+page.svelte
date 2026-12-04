@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Breadcrumb from '#lib/components/Breadcrumb.svelte';
 	import Link from '#lib/components/Link.svelte';
 	import Price from '#lib/components/Price.svelte';
 	import SeoHead from '#lib/components/SeoHead.svelte';
@@ -13,14 +14,20 @@
 	title={`${data.title} · AICSbench`}
 	description={data.description}
 	canonical={data.canonical}
+	ogImage={data.ogImage}
 	jsonLd={data.jsonLd}
 />
 
-<h1 id="models-heading">Models</h1>
-<p class="lead">
-	Official specifications and maker list prices for supported models. AICSbench results are verified
-	trials from the same export as the rest of the site, kept separate from what the maker publishes.
-</p>
+<Breadcrumb items={data.breadcrumbs} />
+
+<header class="page-header">
+	<h1 id="models-heading">Models</h1>
+	<p class="lead">
+		Official specifications and maker list prices for supported models. AICSbench results are
+		verified trials from the same export as the rest of the site, kept separate from what the maker
+		publishes.
+	</p>
+</header>
 
 <!-- A scrollable region must be focusable so keyboard users can scroll it (WCAG 2.1.1). -->
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->

@@ -7,7 +7,7 @@
 
 <PageView {data}>
 	{#if data.versions.length > 0}
-		<section aria-labelledby="versions">
+		<section class="card" aria-labelledby="versions">
 			<h2 id="versions">Versions</h2>
 			<ul class="links">
 				{#each data.versions as task (task.version)}
