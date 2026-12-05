@@ -1,78 +1,690 @@
 <script lang="ts">
 	import Link from '#lib/components/Link.svelte';
+	import Metric from '#lib/components/Metric.svelte';
 	import PageView from '#lib/components/PageView.svelte';
-	import { day } from '#lib/format.ts';
+	import { day, duration, percent, providerLabel, usd } from '#lib/format.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+
+	const formatTokens = (n: number) =>
+		n >= 1000 ? `${(n / 1000).toFixed(1)}k` : Math.round(n).toLocaleString('en-US');
+
+	type Lens = 'agents' | 'harnesses' | 'stacks';
+	type SortKey = 'passRate' | 'meanSeconds' | 'meanTokens' | 'meanCostUsd' | 'trials';
+
+	// Default to whichever lens has the richest multi-row comparison.
+	const defaultLens = $derived<Lens>(
+		data.board.stacks.length > data.board.agents.length ? 'stacks' : 'agents'
+	);
+
+	let activeLens = $state<Lens | null>(null);
+	const lens = $derived<Lens>(activeLens ?? defaultLens);
+	let activeTask = $state<string>('all');
+
+	let query = $state('');
+	let sortKey = $state<SortKey>('meanSeconds');
+	let sortAsc = $state(true);
+
+	const activeSlice = $derived.by(() => {
+		if (activeTask === 'all') return data.board;
+		return data.board.tasks.find((task) => task.id === activeTask) ?? data.board;
+	});
+
+	const activeTaskLabel = $derived(
+		activeTask === 'all'
+			? null
+			: (data.board.tasks.find((task) => task.id === activeTask)?.label ?? activeTask)
+	);
+
+	function selectLens(next: Lens) {
+		activeLens = next;
+		query = '';
+		if (next === 'harnesses') {
+			sortKey = 'meanTokens';
+			sortAsc = true;
+		} else {
+			sortKey = 'meanSeconds';
+			sortAsc = true;
+		}
+	}
+
+	function toggleSort(key: SortKey) {
+		if (sortKey === key) sortAsc = !sortAsc;
+		else {
+			sortKey = key;
+			sortAsc = key !== 'passRate' && key !== 'trials';
+		}
+	}
+
+	function barTier(rate: number): '' | 'mid' | 'low' {
+		if (rate >= 0.8) return '';
+		if (rate >= 0.5) return 'mid';
+		return 'low';
+	}
+
+	const hasVerified = $derived(
+		data.page.sections.some(
+			(section) =>
+				section.verified_only && (section.rows.length > 0 || (section.matrix?.rows.length ?? 0) > 0)
+		)
+	);
+
+	const hasHighlights = $derived(
+		data.highlights.topAgent !== null ||
+			data.highlights.efficientHarness !== null ||
+			data.highlights.fastestStack !== null
+	);
+
+	interface UnifiedRow {
+		id: string;
+		name: string;
+		sub: string;
+		href: string | null;
+		passRate: number;
+		passed: number;
+		trials: number;
+		meanSeconds: number | null;
+		meanTokens: number | null;
+		meanCostUsd: number | null;
+		lowConfidence: boolean;
+	}
+
+	const rawRows = $derived.by<UnifiedRow[]>(() => {
+		if (lens === 'harnesses') {
+			return activeSlice.harnesses.map((h) => ({
+				id: h.name,
+				name: h.name,
+				sub: `${h.models.length} ${h.models.length === 1 ? 'model' : 'models'} · ${h.tasks.length} ${h.tasks.length === 1 ? 'task' : 'tasks'}`,
+				href: h.primaryPath,
+				passRate: h.passRate,
+				passed: h.passed,
+				trials: h.trials,
+				meanSeconds: h.meanSeconds,
+				meanTokens: h.meanTokens,
+				meanCostUsd: h.meanCostUsd,
+				lowConfidence: h.trials < 3
+			}));
+		}
+		if (lens === 'stacks') {
+			return activeSlice.stacks.map((s) => ({
+				id: s.name,
+				name: s.name,
+				sub: `${s.language} · ${s.framework}`,
+				href: s.primaryPath,
+				passRate: s.passRate,
+				passed: s.passed,
+				trials: s.trials,
+				meanSeconds: s.meanSeconds,
+				meanTokens: s.meanTokens,
+				meanCostUsd: s.meanCostUsd,
+				lowConfidence: s.trials < 3
+			}));
+		}
+		return activeSlice.agents.map((a) => ({
+			id: a.key,
+			name: a.key,
+			sub: [
+				a.provider ? providerLabel(a.provider) : null,
+				`${a.stacks} ${a.stacks === 1 ? 'stack' : 'stacks'}`
+			]
+				.filter(Boolean)
+				.join(' · '),
+			href: a.profileSlug ? `/models/${a.profileSlug}/` : null,
+			passRate: a.passRate,
+			passed: a.passed,
+			trials: a.trials,
+			meanSeconds: a.meanSeconds,
+			meanTokens: a.meanTokens,
+			meanCostUsd: a.meanCostUsd,
+			lowConfidence: a.trials < 3
+		}));
+	});
+
+	const displayedRows = $derived.by(() => {
+		const q = query.trim().toLowerCase();
+		return rawRows
+			.filter(
+				(row) => !q || row.name.toLowerCase().includes(q) || row.sub.toLowerCase().includes(q)
+			)
+			.slice()
+			.sort((a, b) => {
+				const av = a[sortKey] ?? (sortAsc ? Infinity : -Infinity);
+				const bv = b[sortKey] ?? (sortAsc ? Infinity : -Infinity);
+				return sortAsc ? av - bv : bv - av;
+			});
+	});
+
+	const minTime = $derived(Math.min(...displayedRows.map((row) => row.meanSeconds ?? Infinity)));
+	const minTokens = $derived(Math.min(...displayedRows.map((row) => row.meanTokens ?? Infinity)));
+
+	const lensMeta = $derived.by(() => {
+		const suffix = activeTaskLabel ? ` · ${activeTaskLabel}` : '';
+		if (lens === 'harnesses') {
+			return {
+				title: `Top Harnesses${suffix}`,
+				colLabel: 'CLI Harness',
+				context: activeTaskLabel
+					? `Verified CLI harnesses on ${activeTaskLabel}, compared by pass rate, agent time, mean tokens, and cost.`
+					: 'Verified CLI coding harnesses compared by pass rate, agent time, mean tokens, and cost.',
+				otherLabel: 'Other harnesses — View all harnesses →',
+				otherPath: '/harnesses/'
+			};
+		}
+		if (lens === 'stacks') {
+			return {
+				title: `Top Programming Stacks${suffix}`,
+				colLabel: 'Programming Stack',
+				context: activeTaskLabel
+					? `Verified languages & frameworks on ${activeTaskLabel}, ranked by speed and token efficiency.`
+					: 'Verified languages & frameworks ranked by how fast and token-efficiently AI agents pass acceptance suites.',
+				otherLabel: 'Other stacks — View all stacks →',
+				otherPath: '/stacks/'
+			};
+		}
+		return {
+			title: `Top Models & Agents${suffix}`,
+			colLabel: 'Agent (Harness + Model)',
+			context: activeTaskLabel
+				? `Verified harness + model combinations on ${activeTaskLabel}.`
+				: 'Verified harness + model combinations across published benchmark trials.',
+			otherLabel: 'Other models — View all models →',
+			otherPath: '/models/'
+		};
+	});
 </script>
 
-<PageView {data}>
-	{#if data.siteStats && (data.siteStats.totalTrials > 0 || data.siteStats.models > 0)}
-		<dl class="kpi-grid" aria-label="Benchmark overview">
-			<div class="kpi-card">
-				<dt>Verified trials</dt>
-				<dd>{data.siteStats.verifiedTrials.toLocaleString('en-US')}</dd>
-			</div>
-			<div class="kpi-card">
-				<dt>Tasks</dt>
-				<dd>{data.siteStats.tasks.toLocaleString('en-US')}</dd>
-			</div>
-			<div class="kpi-card">
-				<dt>Published runs</dt>
-				<dd>{data.siteStats.runs.toLocaleString('en-US')}</dd>
-			</div>
-			<div class="kpi-card">
-				<dt>Model profiles</dt>
-				<dd>{data.siteStats.models.toLocaleString('en-US')}</dd>
-			</div>
-		</dl>
-	{/if}
+<PageView {data} collapseVerified={hasVerified} collapseLabel="Leaderboard per task">
+	{#if hasHighlights}
+		<section class="highlights" aria-label="Benchmark highlights">
+			{#if data.highlights.topAgent}
+				{@const top = data.highlights.topAgent}
+				<button
+					type="button"
+					class="highlight-card"
+					class:selected={lens === 'agents'}
+					onclick={() => selectLens('agents')}
+				>
+					<div class="hl-head">
+						<span class="hl-label">Top Model / Agent</span>
+						<span class="badge verified">{percent(top.passRate)} pass</span>
+					</div>
+					<div class="hl-title">{top.label}</div>
+					<div class="hl-meta">
+						{#if top.meanSeconds !== null}{duration(top.meanSeconds)} avg ·
+						{/if}{top.passed}/{top.trials}
+						trials
+					</div>
+				</button>
+			{/if}
 
-	<div class="prose intro">
-		<p>
-			AICSbench runs AI coding agents (a <strong>harness</strong> such as Claude Code or Codex,
-			driving a <strong>model</strong>) on the same tasks in different languages and frameworks, and
-			checks the result with a fixed acceptance suite. Leaderboards below hold verified runs only,
-			ordered by mean agent time over passed trials, with the success rate beside it. Read the <Link
-				path="/methodology/"
-			>
-				methodology
-			</Link> for how trials run and what each number means.
-		</p>
-	</div>
+			{#if data.highlights.efficientHarness}
+				{@const h = data.highlights.efficientHarness}
+				<button
+					type="button"
+					class="highlight-card"
+					class:selected={lens === 'harnesses'}
+					onclick={() => selectLens('harnesses')}
+				>
+					<div class="hl-head">
+						<span class="hl-label">Most Efficient Harness</span>
+						<span class="badge mixed">{percent(h.passRate)} pass</span>
+					</div>
+					<div class="hl-title">{h.name}</div>
+					<div class="hl-meta">
+						{#if h.meanTokens !== null}{formatTokens(h.meanTokens)} tok{/if}{#if h.meanTokens !== null && h.meanCostUsd !== null}
+							·
+						{/if}{#if h.meanCostUsd !== null}{usd(
+								h.meanCostUsd
+							)}{/if}{#if h.meanTokens === null && h.meanCostUsd === null && h.meanSeconds !== null}{duration(
+								h.meanSeconds
+							)} avg{/if}
+					</div>
+				</button>
+			{/if}
 
-	{#if data.latestRuns.length > 0}
-		<section class="card latest-section" aria-labelledby="latest-runs">
-			<h2 id="latest-runs">Latest runs</h2>
-			<ul class="runs-list">
-				{#each data.latestRuns.slice(0, 6) as run (run.path)}
-					<li class="run-row">
-						<div class="run-main">
-							<Link path={run.path}>{run.title}</Link>
-							<span class="sub">{run.task} v{run.task_version} · {day(run.submitted_at)}</span>
-						</div>
-						{#if run.verified}<span class="badge verified">Verified</span>{:else}<span
-								class="badge community"
-							>
-								Community
-							</span>{/if}
-					</li>
-				{/each}
-			</ul>
+			{#if data.highlights.fastestStack}
+				{@const s = data.highlights.fastestStack}
+				<button
+					type="button"
+					class="highlight-card"
+					class:selected={lens === 'stacks'}
+					onclick={() => selectLens('stacks')}
+				>
+					<div class="hl-head">
+						<span class="hl-label">Fastest Stack</span>
+						<span class="badge verified">{percent(s.passRate)} pass</span>
+					</div>
+					<div class="hl-title">{s.name}</div>
+					<div class="hl-meta">
+						{s.language}{#if s.meanSeconds !== null}
+							· {duration(s.meanSeconds)} avg{/if}{#if s.meanTokens !== null}
+							· {formatTokens(s.meanTokens)} tok{/if}
+					</div>
+				</button>
+			{/if}
 		</section>
 	{/if}
 
-	{#if data.page.sections.some((section) => section.verified_only && (section.rows.length > 0 || (section.matrix?.rows.length ?? 0) > 0))}
-		<h2>Leaderboard per task</h2>
+	<div class="summary-bar">
+		<div class="lens-bar" role="tablist" aria-label="Comparison view">
+			<button
+				type="button"
+				role="tab"
+				class="lens-btn"
+				class:active={lens === 'agents'}
+				aria-selected={lens === 'agents'}
+				onclick={() => selectLens('agents')}
+			>
+				Top Models / Agents ({activeSlice.agents.length})
+			</button>
+			<button
+				type="button"
+				role="tab"
+				class="lens-btn"
+				class:active={lens === 'harnesses'}
+				aria-selected={lens === 'harnesses'}
+				onclick={() => selectLens('harnesses')}
+			>
+				Top Harnesses ({activeSlice.harnesses.length})
+			</button>
+			<button
+				type="button"
+				role="tab"
+				class="lens-btn"
+				class:active={lens === 'stacks'}
+				aria-selected={lens === 'stacks'}
+				onclick={() => selectLens('stacks')}
+			>
+				Top Stacks ({activeSlice.stacks.length})
+			</button>
+		</div>
+
+		{#if data.siteStats && (data.siteStats.totalTrials > 0 || data.siteStats.models > 0)}
+			<div class="inline-stats" aria-label="Benchmark overview">
+				<span>
+					<strong>{data.siteStats.verifiedTrials.toLocaleString('en-US')}</strong> verified
+				</span>
+				<span>·</span>
+				<span><strong>{data.siteStats.tasks.toLocaleString('en-US')}</strong> tasks</span>
+				<span>·</span>
+				<span><strong>{data.siteStats.runs.toLocaleString('en-US')}</strong> runs</span>
+				<span>·</span>
+				<span><strong>{data.siteStats.models.toLocaleString('en-US')}</strong> models</span>
+			</div>
+		{/if}
+	</div>
+
+	{#if data.board.tasks.length > 0}
+		<div class="task-pills" role="group" aria-label="Filter by task">
+			<button
+				type="button"
+				class="pill-btn"
+				class:active={activeTask === 'all'}
+				onclick={() => (activeTask = 'all')}
+			>
+				All tasks
+			</button>
+			{#each data.board.tasks as task (task.id)}
+				<button
+					type="button"
+					class="pill-btn"
+					class:active={activeTask === task.id}
+					onclick={() => (activeTask = task.id)}
+				>
+					{task.label}
+				</button>
+			{/each}
+		</div>
+	{/if}
+
+	{#if hasVerified && rawRows.length > 0}
+		<section class="card main-board" aria-labelledby="main-board-heading">
+			<div class="board-head">
+				<div>
+					<h2 id="main-board-heading">{lensMeta.title}</h2>
+					<p class="sub board-ctx">{lensMeta.context}</p>
+				</div>
+				<input
+					type="search"
+					class="search-input"
+					placeholder={`Filter ${lens}…`}
+					aria-label={`Filter ${lensMeta.title}`}
+					bind:value={query}
+				/>
+			</div>
+
+			<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+			<div class="table-scroll" role="region" aria-labelledby="main-board-heading" tabindex="0">
+				<table>
+					<thead>
+						<tr>
+							<th scope="col" class="num">#</th>
+							<th scope="col">{lensMeta.colLabel}</th>
+							<th scope="col">
+								<button type="button" class="sort-btn" onclick={() => toggleSort('passRate')}>
+									Pass rate {sortKey === 'passRate' ? (sortAsc ? '↑' : '↓') : ''}
+								</button>
+							</th>
+							<th scope="col" class="num">
+								<button type="button" class="sort-btn" onclick={() => toggleSort('meanSeconds')}>
+									Agent time {sortKey === 'meanSeconds' ? (sortAsc ? '↑' : '↓') : ''}
+								</button>
+							</th>
+							<th scope="col" class="num">
+								<button type="button" class="sort-btn" onclick={() => toggleSort('meanTokens')}>
+									Mean tokens {sortKey === 'meanTokens' ? (sortAsc ? '↑' : '↓') : ''}
+								</button>
+							</th>
+							<th scope="col" class="num">
+								<button type="button" class="sort-btn" onclick={() => toggleSort('meanCostUsd')}>
+									Mean cost {sortKey === 'meanCostUsd' ? (sortAsc ? '↑' : '↓') : ''}
+								</button>
+							</th>
+							<th scope="col" class="num">
+								<button type="button" class="sort-btn" onclick={() => toggleSort('trials')}>
+									Trials {sortKey === 'trials' ? (sortAsc ? '↑' : '↓') : ''}
+								</button>
+							</th>
+						</tr>
+					</thead>
+					<tbody>
+						{#each displayedRows as row, index (row.id)}
+							{@const isFastest =
+								displayedRows.length > 1 && row.meanSeconds !== null && row.meanSeconds === minTime}
+							{@const isLowestTok =
+								displayedRows.length > 1 && row.meanTokens !== null && row.meanTokens === minTokens}
+							<tr>
+								<td class="num">
+									<span
+										class="rank-pill"
+										class:rank-1={index === 0}
+										class:rank-2={index === 1}
+										class:rank-3={index === 2}
+									>
+										{index + 1}
+									</span>
+								</td>
+								<th scope="row" class="entity-cell">
+									<div class="entity-top">
+										{#if row.href}
+											<Link path={row.href}>{row.name}</Link>
+										{:else}
+											<span>{row.name}</span>
+										{/if}
+										{#if isFastest}
+											<span class="badge verified">Fastest</span>
+										{/if}
+										{#if isLowestTok}
+											<span class="badge mixed">Lowest tokens</span>
+										{/if}
+									</div>
+									<div class="sub">
+										{row.sub}{#if row.lowConfidence}
+											· <span class="badge warn" title="Fewer than 3 trials">
+												Low confidence
+											</span>{/if}
+									</div>
+								</th>
+								<td>
+									<span class="inline-rate">
+										<strong>{percent(row.passRate)}</strong>
+										<span class="mini-bar {barTier(row.passRate)}" aria-hidden="true">
+											<span style:width={`${Math.round(row.passRate * 100)}%`}></span>
+										</span>
+										<span class="sub">({row.passed}/{row.trials})</span>
+									</span>
+								</td>
+								<td class="num" class:best-metric={isFastest}>
+									<Metric value={row.meanSeconds} format={duration} />
+								</td>
+								<td class="num" class:best-metric={isLowestTok}>
+									<Metric value={row.meanTokens} format={formatTokens} />
+								</td>
+								<td class="num">
+									<Metric value={row.meanCostUsd} format={usd} />
+								</td>
+								<td class="num">{row.trials}</td>
+							</tr>
+						{:else}
+							<tr>
+								<td colspan="7" class="unavailable">No rows match "{query}".</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			</div>
+
+			<div class="board-footer">
+				<span class="sub">
+					Click any metric column to sort · Read the <Link path="/methodology/">methodology</Link>
+				</span>
+				<span class="footer-cta">
+					<Link path={lensMeta.otherPath}>{lensMeta.otherLabel}</Link>
+				</span>
+			</div>
+		</section>
 	{:else}
 		<p class="unavailable">No verified runs yet.</p>
 	{/if}
+
+	{#snippet afterSections()}
+		{#if data.latestRuns.length > 0}
+			<section class="card latest-section" aria-labelledby="latest-runs">
+				<h2 id="latest-runs">Latest runs</h2>
+				<ul class="runs-list">
+					{#each data.latestRuns.slice(0, 6) as run (run.path)}
+						<li class="run-row">
+							<div class="run-main">
+								<Link path={run.path}>{run.title}</Link>
+								<span class="sub">{run.task} v{run.task_version} · {day(run.submitted_at)}</span>
+							</div>
+							{#if run.verified}<span class="badge verified">Verified</span>{:else}<span
+									class="badge community"
+								>
+									Community
+								</span>{/if}
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
+	{/snippet}
 </PageView>
 
 <style>
-	.intro {
-		margin-bottom: 1.5rem;
+	.highlights {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+		gap: 0.85rem;
+		margin: 0 0 1.25rem;
+	}
+
+	.highlight-card {
+		font: inherit;
+		text-align: left;
+		color: inherit;
+		background: var(--surface-card);
+		border: 1px solid var(--border);
+		border-radius: var(--radius-md);
+		padding: 0.95rem 1.1rem;
+		min-width: 0;
+		cursor: pointer;
+		transition:
+			border-color 0.15s ease,
+			box-shadow 0.15s ease;
+	}
+
+	.highlight-card:hover {
+		border-color: var(--accent);
+	}
+
+	.highlight-card.selected {
+		border-color: var(--accent);
+		box-shadow: 0 0 0 1px var(--accent);
+	}
+
+	.hl-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+		margin-bottom: 0.35rem;
+	}
+
+	.hl-label {
+		font-size: 0.72rem;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.045em;
+		color: var(--muted);
+	}
+
+	.hl-title {
+		font-size: 1.05rem;
+		font-weight: 750;
+		letter-spacing: -0.015em;
+		overflow-wrap: anywhere;
+	}
+
+	.hl-meta {
+		margin-top: 0.3rem;
+		font-size: 0.79rem;
+		color: var(--muted);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.summary-bar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem 1.25rem;
+		margin-bottom: 0.65rem;
+	}
+
+	.task-pills {
+		display: flex;
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		gap: 0.45rem;
+		padding-bottom: 0.25rem;
+		margin-bottom: 0.85rem;
+	}
+
+	.task-pills .pill-btn {
+		white-space: nowrap;
+		flex-shrink: 0;
+	}
+
+	.lens-bar {
+		display: inline-flex;
+		flex-wrap: wrap;
+		gap: 0.2rem;
+		padding: 0.25rem;
+		border-radius: var(--radius-md);
+		background: var(--surface);
+		border: 1px solid var(--border);
+	}
+
+	.lens-btn {
+		font: inherit;
+		font-size: 0.82rem;
+		font-weight: 600;
+		padding: 0.38rem 0.85rem;
+		border-radius: var(--radius-sm);
+		border: 0;
+		background: transparent;
+		color: var(--muted);
+		cursor: pointer;
+		transition:
+			background-color 0.15s ease,
+			color 0.15s ease;
+	}
+
+	.lens-btn:hover {
+		color: var(--text);
+	}
+
+	.lens-btn.active {
+		background: var(--surface-card);
+		color: var(--text);
+		box-shadow: var(--shadow-sm);
+	}
+
+	.inline-stats {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.4rem;
+		font-size: 0.82rem;
+		color: var(--muted);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.inline-stats strong {
+		color: var(--text);
+	}
+
+	.main-board {
+		margin-top: 0;
+	}
+
+	.board-head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 0.75rem 1rem;
+		margin-bottom: 0.5rem;
+	}
+
+	.board-head h2 {
+		margin: 0;
+		font-size: 1.08rem;
+	}
+
+	.board-ctx {
+		margin: 0.2rem 0 0;
+	}
+
+	.entity-cell {
+		background: none;
+		min-width: 11rem;
+	}
+
+	.entity-top {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.4rem;
+		font-weight: 650;
+	}
+
+	.best-metric {
+		font-weight: 700;
+		color: var(--verified-text);
+	}
+
+	.board-footer {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem 1rem;
+		margin-top: 0.75rem;
+		padding-top: 0.75rem;
+		border-top: 1px solid var(--border);
+		font-size: 0.84rem;
+	}
+
+	.footer-cta :global(a) {
+		font-weight: 650;
+		text-decoration: none;
+	}
+
+	.footer-cta :global(a:hover) {
+		text-decoration: underline;
 	}
 
 	.latest-section h2 {

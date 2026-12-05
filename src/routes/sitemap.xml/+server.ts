@@ -1,5 +1,6 @@
 import { loadExport } from '#lib/load-export.ts';
 import { modelPaths } from '#lib/models/catalog.ts';
+import { DIRECTORY_PATHS } from '#lib/server/directories.ts';
 import { absolute } from '#lib/server/pages.ts';
 import type { Page } from '#lib/types/export.ts';
 import type { RequestHandler } from './$types';
@@ -45,7 +46,11 @@ export const GET: RequestHandler = () => {
 		const priority = path === '/models/' ? '0.9' : '0.8';
 		return `  <url>\n    <loc>${xml(absolute(path))}</loc>${lastmod}\n    <changefreq>weekly</changefreq>\n    <priority>${priority}</priority>\n  </url>`;
 	});
-	const urls = [...pageUrls, ...modelUrls].join('\n');
+	const directoryUrls = DIRECTORY_PATHS.map(
+		(path) =>
+			`  <url>\n    <loc>${xml(absolute(path))}</loc>${lastmod}\n    <changefreq>weekly</changefreq>\n    <priority>0.9</priority>\n  </url>`
+	);
+	const urls = [...pageUrls, ...modelUrls, ...directoryUrls].join('\n');
 	return new Response(
 		`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
 		{ headers: { 'content-type': 'application/xml' } }
