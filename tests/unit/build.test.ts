@@ -399,8 +399,11 @@ describe('edge-case build', () => {
 
 	it('lists the latest runs newest first by instant, not by string', () => {
 		const home = html(result.dir, '/');
-		const verified = home.indexOf('Run run-verified-001<!----></a>');
-		const community = home.indexOf('Run run-community-001<!----></a>');
+		const start = home.indexOf('id="latest-runs"');
+		expect(start).toBeGreaterThan(0);
+		const latest = home.slice(start, home.indexOf('</section>', start));
+		const verified = latest.indexOf('href="./runs/run-verified-001/"');
+		const community = latest.indexOf('href="./runs/run-community-001/"');
 		expect(verified).toBeGreaterThan(0);
 		expect(community).toBeGreaterThan(verified);
 	});
