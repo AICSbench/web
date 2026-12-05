@@ -68,9 +68,9 @@ function searchMetadata(page: Page, task: string, trials: readonly TrialRow[]) {
 	switch (page.kind) {
 		case 'home':
 			return {
-				title: 'AI Coding Agent Benchmarks',
+				title: 'AI Coding Stack Benchmark',
 				description:
-					'Compare AI coding models and CLI agents across real coding tasks and frameworks. Browse pass rates, agent runtimes, and public benchmark runs.'
+					'Compare AI coding models, CLI harnesses, and programming stacks across real coding tasks. Browse pass rates, token efficiency, agent runtimes, and public benchmark runs.'
 			};
 		case 'leaderboard':
 			return {
@@ -198,10 +198,11 @@ function jsonLd(
 		return {
 			...base,
 			'@type': 'WebSite',
-			alternateName: 'AI Coding Stack Benchmark',
+			alternateName: 'AICSbench',
 			publisher,
 			dateModified: site.info.built_at,
 			keywords: [
+				'AI coding stack benchmark',
 				'AI coding agent benchmark',
 				'LLM coding benchmark',
 				'Claude Code',
