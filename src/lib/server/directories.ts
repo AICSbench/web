@@ -3,7 +3,7 @@
 // from verified trials in the current export.
 import type { Crumb } from '../breadcrumb.ts';
 import { loadExport } from '../load-export.ts';
-import { MODEL_CATALOG, baselineTier } from '../models/catalog.ts';
+import { MODEL_CATALOG, baselineTier, modelForTrialId } from '../models/catalog.ts';
 import { summarizeModelResults } from '../models/results.ts';
 import type { Page, TrialRow } from '../types/export.ts';
 import { absolute, breadcrumbJsonLd } from './pages.ts';
@@ -62,6 +62,26 @@ export interface NavDropdownData {
 	}[];
 }
 
+export interface AgentSummary {
+	key: string;
+	harness: string;
+	model: string;
+	provider: string | null;
+	profileSlug: string | null;
+	trials: number;
+	passed: number;
+	passRate: number;
+	meanSeconds: number | null;
+	meanTokens: number | null;
+	meanCostUsd: number | null;
+	stacks: number;
+}
+
+export interface HomeBoardData {
+	agents: AgentSummary[];
+	harnesses: HarnessSummary[];
+	stacks: StackSummary[];
+}
 export interface HomeHighlights {
 	topAgent: {
 		label: string;
@@ -194,6 +214,63 @@ function summarizeStacks(trials: readonly TrialRow[], pages: readonly Page[]): S
 			if (aTok !== bTok) return aTok - bTok;
 			return a.name.localeCompare(b.name);
 		});
+}
+
+function summarizeAgents(trials: readonly TrialRow[]): AgentSummary[] {
+	const verified = trials.filter((trial) => trial.verified);
+	const byAgent = new Map<string, TrialRow[]>();
+	for (const row of verified) {
+		const key = `${row.harness} + ${row.model}`;
+		const list = byAgent.get(key) ?? [];
+		list.push(row);
+		byAgent.set(key, list);
+	}
+	return [...byAgent.entries()]
+		.map(([key, rows]) => {
+			const passedRows = rows.filter((row) => row.status === 'passed');
+			const timed = passedRows
+				.filter((row) => !row.rate_limited && row.agent_seconds !== null)
+				.map((row) => row.agent_seconds as number);
+			const tokenSamples = rows
+				.filter((row) => row.total_tokens !== null && row.total_tokens !== undefined)
+				.map((row) => row.total_tokens as number);
+			const costSamples = rows
+				.filter((row) => row.cost_usd !== null && row.cost_usd !== undefined)
+				.map((row) => row.cost_usd as number);
+			const providers = new Set(rows.map((row) => row.provider).filter(Boolean));
+			const first = rows[0];
+			const profile = first ? modelForTrialId(first.model) : null;
+			return {
+				key,
+				harness: first?.harness ?? '',
+				model: first?.model ?? '',
+				provider: providers.size === 1 ? ([...providers][0] ?? null) : null,
+				profileSlug: profile?.slug ?? null,
+				trials: rows.length,
+				passed: passedRows.length,
+				passRate: rows.length > 0 ? passedRows.length / rows.length : 0,
+				meanSeconds: mean(timed),
+				meanTokens: mean(tokenSamples),
+				meanCostUsd: mean(costSamples),
+				stacks: new Set(rows.map((row) => row.stack)).size
+			};
+		})
+		.sort((a, b) => {
+			if (b.passRate !== a.passRate) return b.passRate - a.passRate;
+			const aSec = a.meanSeconds ?? Infinity;
+			const bSec = b.meanSeconds ?? Infinity;
+			if (aSec !== bSec) return aSec - bSec;
+			return a.key.localeCompare(b.key);
+		});
+}
+
+export function homeBoardData(): HomeBoardData {
+	const site = loadExport();
+	return {
+		agents: summarizeAgents(site.trials),
+		harnesses: summarizeHarnesses(site.trials, site.pages),
+		stacks: summarizeStacks(site.trials, site.pages)
+	};
 }
 
 export function navMenuData(): NavDropdownData {

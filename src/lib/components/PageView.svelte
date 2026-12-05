@@ -14,7 +14,9 @@
 	let {
 		data,
 		children,
-		afterSections
+		afterSections,
+		collapseVerified = false,
+		collapseLabel = 'Leaderboard per task'
 	}: {
 		data: {
 			page: Page;
@@ -28,6 +30,8 @@
 		};
 		children?: Snippet;
 		afterSections?: Snippet;
+		collapseVerified?: boolean;
+		collapseLabel?: string;
 	} = $props();
 
 	const page = $derived(data.page);
@@ -55,19 +59,33 @@
 		activeTab = 0;
 	});
 
-	function tabLabel(section: Section): string {
+	const uniqueTaskCount = $derived(
+		new Set(verified.map((entry) => entry.section.fixed.task).filter(Boolean)).size
+	);
+
+	function baseTabLabel(section: Section): string {
 		const f = section.fixed;
 		const parts: string[] = [];
-		if (f.task && page.kind !== 'task') parts.push(f.task);
+		if (f.task && page.kind !== 'task' && uniqueTaskCount > 1) parts.push(f.task);
 		if (f.stack) parts.push(f.stack);
 		if (f.harness) parts.push(f.harness);
 		if (f.model) parts.push(f.model);
-		if (parts.length > 0) {
-			if (f.suite_sha256) parts.push(`suite ${f.suite_sha256.slice(0, 6)}`);
-			return parts.join(' · ');
-		}
+		if (parts.length > 0) return parts.join(' · ');
 		return section.heading.replace(/^By\s+/i, '');
 	}
+
+	const tabLabels = $derived.by(() => {
+		const bases = verified.map((entry) => baseTabLabel(entry.section));
+		const counts: Record<string, number> = {};
+		for (const label of bases) counts[label] = (counts[label] ?? 0) + 1;
+		return verified.map((entry, index) => {
+			const base = bases[index];
+			if ((counts[base] ?? 0) > 1 && entry.section.fixed.suite_sha256) {
+				return `${base} · ${entry.section.fixed.suite_sha256.slice(0, 6)}`;
+			}
+			return base;
+		});
+	});
 
 	const showTabs = $derived(enhanced && verified.length > 1);
 	const visibleVerified = $derived(
@@ -102,40 +120,56 @@
 
 {@render children?.()}
 
-{#if showTabs}
-	<div class="section-tabs" role="tablist" aria-label="Benchmark slices">
-		{#each verified as entry, index (index)}
+{#snippet verifiedContent()}
+	{#if showTabs}
+		<div class="section-tabs" role="tablist" aria-label="Benchmark slices">
+			{#each tabLabels as label, index (index)}
+				<button
+					type="button"
+					role="tab"
+					class="pill-btn"
+					class:active={activeTab === index}
+					aria-selected={activeTab === index}
+					onclick={() => (activeTab = index)}
+				>
+					{label}
+				</button>
+			{/each}
 			<button
 				type="button"
 				role="tab"
 				class="pill-btn"
-				class:active={activeTab === index}
-				aria-selected={activeTab === index}
-				onclick={() => (activeTab = index)}
+				class:active={activeTab === 'all'}
+				aria-selected={activeTab === 'all'}
+				onclick={() => (activeTab = 'all')}
 			>
-				{tabLabel(entry.section)}
+				All ({verified.length})
 			</button>
-		{/each}
-		<button
-			type="button"
-			role="tab"
-			class="pill-btn"
-			class:active={activeTab === 'all'}
-			aria-selected={activeTab === 'all'}
-			onclick={() => (activeTab = 'all')}
-		>
-			All ({verified.length})
-		</button>
-	</div>
-{/if}
-
-{#each visibleVerified as entry, index (entry.section.heading + index)}
-	{#if entry.section.matrix}
-		<Matrix section={entry.section} matrix={entry.section.matrix} providers={entry.providers} />
-	{:else}
-		<Leaderboard section={entry.section} providers={entry.providers} />
+		</div>
 	{/if}
-{/each}
+
+	{#each visibleVerified as entry, index (entry.section.heading + index)}
+		{#if entry.section.matrix}
+			<Matrix section={entry.section} matrix={entry.section.matrix} providers={entry.providers} />
+		{:else}
+			<Leaderboard section={entry.section} providers={entry.providers} />
+		{/if}
+	{/each}
+{/snippet}
+
+{#if collapseVerified && verified.length > 0}
+	<details class="collapsed-sections">
+		<summary>
+			<span>{collapseLabel}</span>
+			<span class="sub">({verified.length} slices)</span>
+		</summary>
+		<div class="collapsed-body">
+			{@render verifiedContent()}
+		</div>
+	</details>
+{:else}
+	{@render verifiedContent()}
+{/if}
 
 {@render afterSections?.()}
 
@@ -200,6 +234,28 @@
 	.section-tabs .pill-btn {
 		white-space: nowrap;
 		flex-shrink: 0;
+	}
+
+	.collapsed-sections {
+		margin: 1.5rem 0;
+		border: 1px solid var(--border);
+		border-radius: var(--radius-md);
+		background: var(--surface);
+		padding: 0 0.85rem;
+	}
+
+	.collapsed-sections > summary {
+		cursor: pointer;
+		padding: 0.75rem 0.15rem;
+		font-weight: 650;
+		font-size: 0.92rem;
+		display: flex;
+		align-items: baseline;
+		gap: 0.5rem;
+	}
+
+	.collapsed-body {
+		padding-bottom: 0.75rem;
 	}
 
 	.model-profile {
