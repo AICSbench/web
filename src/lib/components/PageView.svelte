@@ -1,6 +1,7 @@
 <script lang="ts">
-	// The frame every page kind shares: SEO head, breadcrumbs, title, description, sections and links.
-	import type { Snippet } from 'svelte';
+	// The frame every page kind shares: SEO head, breadcrumbs, title, description,
+	// SWE-bench-style tab switcher for multi-section pages, sections and links.
+	import { onMount, type Snippet } from 'svelte';
 	import Breadcrumb from './Breadcrumb.svelte';
 	import Leaderboard from './Leaderboard.svelte';
 	import Link from './Link.svelte';
@@ -8,11 +9,12 @@
 	import SeoHead from './SeoHead.svelte';
 	import type { Crumb } from '#lib/breadcrumb.ts';
 	import type { ModelEntry } from '#lib/models/catalog.ts';
-	import type { Page } from '#lib/types/export.ts';
+	import type { Page, Section } from '#lib/types/export.ts';
 
 	let {
 		data,
-		children
+		children,
+		afterSections
 	}: {
 		data: {
 			page: Page;
@@ -25,6 +27,7 @@
 			profile?: ModelEntry | null;
 		};
 		children?: Snippet;
+		afterSections?: Snippet;
 	} = $props();
 
 	const page = $derived(data.page);
@@ -36,6 +39,40 @@
 	);
 	const verified = $derived(sections.filter((entry) => entry.section.verified_only));
 	const community = $derived(sections.filter((entry) => !entry.section.verified_only));
+
+	// Progressive enhancement: without JS every section renders in full; with JS
+	// active, pages with multiple verified sections present a clean tab bar.
+	let enhanced = $state(false);
+	let activeTab = $state<number | 'all'>(0);
+
+	onMount(() => {
+		enhanced = true;
+	});
+
+	$effect(() => {
+		// Reset to first tab when navigating to a different page.
+		void page.path;
+		activeTab = 0;
+	});
+
+	function tabLabel(section: Section): string {
+		const f = section.fixed;
+		const parts: string[] = [];
+		if (f.task && page.kind !== 'task') parts.push(f.task);
+		if (f.stack) parts.push(f.stack);
+		if (f.harness) parts.push(f.harness);
+		if (f.model) parts.push(f.model);
+		if (parts.length > 0) {
+			if (f.suite_sha256) parts.push(`suite ${f.suite_sha256.slice(0, 6)}`);
+			return parts.join(' · ');
+		}
+		return section.heading.replace(/^By\s+/i, '');
+	}
+
+	const showTabs = $derived(enhanced && verified.length > 1);
+	const visibleVerified = $derived(
+		showTabs && activeTab !== 'all' ? verified.slice(activeTab, activeTab + 1) : verified
+	);
 </script>
 
 <SeoHead
@@ -65,13 +102,42 @@
 
 {@render children?.()}
 
-{#each verified as entry, index (index)}
+{#if showTabs}
+	<div class="section-tabs" role="tablist" aria-label="Benchmark slices">
+		{#each verified as entry, index (index)}
+			<button
+				type="button"
+				role="tab"
+				class="pill-btn"
+				class:active={activeTab === index}
+				aria-selected={activeTab === index}
+				onclick={() => (activeTab = index)}
+			>
+				{tabLabel(entry.section)}
+			</button>
+		{/each}
+		<button
+			type="button"
+			role="tab"
+			class="pill-btn"
+			class:active={activeTab === 'all'}
+			aria-selected={activeTab === 'all'}
+			onclick={() => (activeTab = 'all')}
+		>
+			All ({verified.length})
+		</button>
+	</div>
+{/if}
+
+{#each visibleVerified as entry, index (entry.section.heading + index)}
 	{#if entry.section.matrix}
 		<Matrix section={entry.section} matrix={entry.section.matrix} providers={entry.providers} />
 	{:else}
 		<Leaderboard section={entry.section} providers={entry.providers} />
 	{/if}
 {/each}
+
+{@render afterSections?.()}
 
 {#if community.length > 0}
 	<div class="community-banner">
@@ -108,23 +174,32 @@
 
 <style>
 	.page-header {
-		margin-bottom: 1.5rem;
-		padding-bottom: 1rem;
+		margin-bottom: 1.35rem;
+		padding-bottom: 0.95rem;
 		border-bottom: 1px solid var(--border);
 	}
 
 	.page-header.is-home {
-		margin-bottom: 1.25rem;
-		padding: 1.75rem 1.75rem 1.5rem;
-		border: 1px solid var(--border);
-		border-radius: var(--radius-lg);
-		background:
-			radial-gradient(circle at 88% 15%, var(--accent-soft), transparent 55%), var(--surface);
-		box-shadow: var(--shadow-sm);
+		margin-bottom: 1.15rem;
+		padding-bottom: 0.95rem;
 	}
 
 	.page-header.is-home .lead {
 		margin-bottom: 0;
+	}
+
+	.section-tabs {
+		display: flex;
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		gap: 0.45rem;
+		padding: 0.15rem 0 0.6rem;
+		margin: 0.25rem 0 0.5rem;
+	}
+
+	.section-tabs .pill-btn {
+		white-space: nowrap;
+		flex-shrink: 0;
 	}
 
 	.model-profile {
@@ -195,11 +270,5 @@
 	.related-grid li :global(a:hover) {
 		border-color: var(--accent);
 		background: var(--surface-hover);
-	}
-
-	@media (max-width: 600px) {
-		.page-header.is-home {
-			padding: 1.25rem 1.1rem 1.15rem;
-		}
 	}
 </style>

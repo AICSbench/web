@@ -1,5 +1,6 @@
 <script lang="ts">
-	// One leaderboard section from pages.json, in the order the export gives its rows.
+	// One leaderboard section from pages.json, defaulting to the export's exact order
+	// with optional client-side search and column sorting.
 	import BarChart from './BarChart.svelte';
 	import Link from './Link.svelte';
 	import Metric from './Metric.svelte';
@@ -22,6 +23,42 @@
 
 	const id = $props.id();
 	const label = $derived(axisLabel(section.by));
+
+	let query = $state('');
+	let sortKey = $state<'default' | 'success_rate' | 'mean_seconds' | 'mean_cost_usd' | 'trials'>(
+		'default'
+	);
+	let sortAsc = $state(true);
+
+	function toggleSort(key: Exclude<typeof sortKey, 'default'>) {
+		if (sortKey === key) sortAsc = !sortAsc;
+		else {
+			sortKey = key;
+			sortAsc = key === 'mean_seconds' || key === 'mean_cost_usd';
+		}
+	}
+
+	const displayedRows = $derived.by(() => {
+		const q = query.trim().toLowerCase();
+		const list = section.rows.filter((row) => {
+			if (!q) return true;
+			const prov = providers[row.value] ?? '';
+			return row.value.toLowerCase().includes(q) || prov.toLowerCase().includes(q);
+		});
+		if (sortKey === 'default') return list;
+		const key = sortKey;
+		return list.slice().sort((a, b) => {
+			const av = a[key] ?? (sortAsc ? Infinity : -Infinity);
+			const bv = b[key] ?? (sortAsc ? Infinity : -Infinity);
+			return sortAsc ? av - bv : bv - av;
+		});
+	});
+
+	function barTier(rate: number): '' | 'mid' | 'low' {
+		if (rate >= 0.8) return '';
+		if (rate >= 0.5) return 'mid';
+		return 'low';
+	}
 </script>
 
 <section class="card leaderboard" aria-labelledby="{id}-heading">
@@ -35,6 +72,29 @@
 	{:else if section.rows.length === 0}
 		<p class="unavailable">No results in this section.</p>
 	{:else}
+		{#if section.rows.length > 2}
+			<div class="board-toolbar">
+				<input
+					type="search"
+					class="search-input"
+					placeholder={`Filter ${label.toLowerCase()}…`}
+					aria-label={`Filter ${section.heading}`}
+					bind:value={query}
+				/>
+				{#if sortKey !== 'default'}
+					<button
+						type="button"
+						class="reset-sort"
+						onclick={() => {
+							sortKey = 'default';
+						}}
+					>
+						Reset order
+					</button>
+				{/if}
+			</div>
+		{/if}
+
 		<!-- A scrollable region must be focusable so keyboard users can scroll it (WCAG 2.1.1). -->
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 		<div class="table-scroll" role="region" aria-labelledby="{id}-heading" tabindex="0">
@@ -43,15 +103,31 @@
 					<tr>
 						<th scope="col" class="num">#</th>
 						<th scope="col">{label}</th>
-						<th scope="col" class="num">Success rate</th>
-						<th scope="col" class="num">Mean agent time ± SD</th>
-						<th scope="col" class="num">Mean cost</th>
-						<th scope="col" class="num">Trials</th>
+						<th scope="col" class="num">
+							<button type="button" class="sort-btn" onclick={() => toggleSort('success_rate')}>
+								Success rate {sortKey === 'success_rate' ? (sortAsc ? '↑' : '↓') : ''}
+							</button>
+						</th>
+						<th scope="col" class="num">
+							<button type="button" class="sort-btn" onclick={() => toggleSort('mean_seconds')}>
+								Mean agent time ± SD {sortKey === 'mean_seconds' ? (sortAsc ? '↑' : '↓') : ''}
+							</button>
+						</th>
+						<th scope="col" class="num">
+							<button type="button" class="sort-btn" onclick={() => toggleSort('mean_cost_usd')}>
+								Mean cost {sortKey === 'mean_cost_usd' ? (sortAsc ? '↑' : '↓') : ''}
+							</button>
+						</th>
+						<th scope="col" class="num">
+							<button type="button" class="sort-btn" onclick={() => toggleSort('trials')}>
+								Trials {sortKey === 'trials' ? (sortAsc ? '↑' : '↓') : ''}
+							</button>
+						</th>
 						<th scope="col">Confidence</th>
 					</tr>
 				</thead>
 				<tbody>
-					{#each section.rows as row, index (index)}
+					{#each displayedRows as row, index (row.value)}
 						{@const profile = profileForRowValue(section.by, row.value)}
 						<tr>
 							<td class="num">
@@ -78,7 +154,7 @@
 							</th>
 							<td class="num">
 								<span class="inline-rate">
-									<span class="mini-bar" aria-hidden="true">
+									<span class="mini-bar {barTier(row.success_rate)}" aria-hidden="true">
 										<span style:width={`${Math.round(row.success_rate * 100)}%`}></span>
 									</span>
 									<strong>{percent(row.success_rate)}</strong>
@@ -108,6 +184,10 @@
 								{/if}
 							</td>
 						</tr>
+					{:else}
+						<tr>
+							<td colspan="7" class="unavailable">No rows match "{query}".</td>
+						</tr>
 					{/each}
 				</tbody>
 			</table>
@@ -115,8 +195,8 @@
 		<details class="charts-toggle" open>
 			<summary>Visual comparison</summary>
 			<div class="charts">
-				<BarChart rows={section.rows} metric="success" {label} />
-				<BarChart rows={section.rows} metric="time" {label} />
+				<BarChart rows={displayedRows} metric="success" {label} />
+				<BarChart rows={displayedRows} metric="time" {label} />
 			</div>
 		</details>
 	{/if}
@@ -124,7 +204,30 @@
 
 <style>
 	.leaderboard {
-		margin-bottom: 1.65rem;
+		margin-bottom: 1.5rem;
+	}
+
+	.board-toolbar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+		margin-bottom: 0.5rem;
+	}
+
+	.reset-sort {
+		font: inherit;
+		font-size: 0.78rem;
+		color: var(--link);
+		background: transparent;
+		border: 0;
+		padding: 0.2rem 0.4rem;
+		cursor: pointer;
+	}
+
+	.reset-sort:hover {
+		text-decoration: underline;
 	}
 
 	th.value {
