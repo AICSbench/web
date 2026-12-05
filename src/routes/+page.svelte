@@ -20,10 +20,22 @@
 
 	let activeLens = $state<Lens | null>(null);
 	const lens = $derived<Lens>(activeLens ?? defaultLens);
+	let activeTask = $state<string>('all');
 
 	let query = $state('');
 	let sortKey = $state<SortKey>('meanSeconds');
 	let sortAsc = $state(true);
+
+	const activeSlice = $derived.by(() => {
+		if (activeTask === 'all') return data.board;
+		return data.board.tasks.find((task) => task.id === activeTask) ?? data.board;
+	});
+
+	const activeTaskLabel = $derived(
+		activeTask === 'all'
+			? null
+			: (data.board.tasks.find((task) => task.id === activeTask)?.label ?? activeTask)
+	);
 
 	function selectLens(next: Lens) {
 		activeLens = next;
@@ -80,7 +92,7 @@
 
 	const rawRows = $derived.by<UnifiedRow[]>(() => {
 		if (lens === 'harnesses') {
-			return data.board.harnesses.map((h) => ({
+			return activeSlice.harnesses.map((h) => ({
 				id: h.name,
 				name: h.name,
 				sub: `${h.models.length} ${h.models.length === 1 ? 'model' : 'models'} · ${h.tasks.length} ${h.tasks.length === 1 ? 'task' : 'tasks'}`,
@@ -95,7 +107,7 @@
 			}));
 		}
 		if (lens === 'stacks') {
-			return data.board.stacks.map((s) => ({
+			return activeSlice.stacks.map((s) => ({
 				id: s.name,
 				name: s.name,
 				sub: `${s.language} · ${s.framework}`,
@@ -109,7 +121,7 @@
 				lowConfidence: s.trials < 3
 			}));
 		}
-		return data.board.agents.map((a) => ({
+		return activeSlice.agents.map((a) => ({
 			id: a.key,
 			name: a.key,
 			sub: [
@@ -147,30 +159,35 @@
 	const minTokens = $derived(Math.min(...displayedRows.map((row) => row.meanTokens ?? Infinity)));
 
 	const lensMeta = $derived.by(() => {
+		const suffix = activeTaskLabel ? ` · ${activeTaskLabel}` : '';
 		if (lens === 'harnesses') {
 			return {
-				title: 'Top Harnesses',
+				title: `Top Harnesses${suffix}`,
 				colLabel: 'CLI Harness',
-				context:
-					'Verified CLI coding harnesses compared by pass rate, agent time, mean tokens, and cost.',
+				context: activeTaskLabel
+					? `Verified CLI harnesses on ${activeTaskLabel}, compared by pass rate, agent time, mean tokens, and cost.`
+					: 'Verified CLI coding harnesses compared by pass rate, agent time, mean tokens, and cost.',
 				otherLabel: 'Other harnesses — View all harnesses →',
 				otherPath: '/harnesses/'
 			};
 		}
 		if (lens === 'stacks') {
 			return {
-				title: 'Top Programming Stacks',
+				title: `Top Programming Stacks${suffix}`,
 				colLabel: 'Programming Stack',
-				context:
-					'Verified languages & frameworks ranked by how fast and token-efficiently AI agents pass acceptance suites.',
+				context: activeTaskLabel
+					? `Verified languages & frameworks on ${activeTaskLabel}, ranked by speed and token efficiency.`
+					: 'Verified languages & frameworks ranked by how fast and token-efficiently AI agents pass acceptance suites.',
 				otherLabel: 'Other stacks — View all stacks →',
 				otherPath: '/stacks/'
 			};
 		}
 		return {
-			title: 'Top Models & Agents',
+			title: `Top Models & Agents${suffix}`,
 			colLabel: 'Agent (Harness + Model)',
-			context: 'Verified harness + model combinations across published benchmark trials.',
+			context: activeTaskLabel
+				? `Verified harness + model combinations on ${activeTaskLabel}.`
+				: 'Verified harness + model combinations across published benchmark trials.',
 			otherLabel: 'Other models — View all models →',
 			otherPath: '/models/'
 		};
@@ -259,7 +276,7 @@
 				aria-selected={lens === 'agents'}
 				onclick={() => selectLens('agents')}
 			>
-				Top Models / Agents ({data.board.agents.length})
+				Top Models / Agents ({activeSlice.agents.length})
 			</button>
 			<button
 				type="button"
@@ -269,7 +286,7 @@
 				aria-selected={lens === 'harnesses'}
 				onclick={() => selectLens('harnesses')}
 			>
-				Top Harnesses ({data.board.harnesses.length})
+				Top Harnesses ({activeSlice.harnesses.length})
 			</button>
 			<button
 				type="button"
@@ -279,7 +296,7 @@
 				aria-selected={lens === 'stacks'}
 				onclick={() => selectLens('stacks')}
 			>
-				Top Stacks ({data.board.stacks.length})
+				Top Stacks ({activeSlice.stacks.length})
 			</button>
 		</div>
 
@@ -297,6 +314,29 @@
 			</div>
 		{/if}
 	</div>
+
+	{#if data.board.tasks.length > 0}
+		<div class="task-pills" role="group" aria-label="Filter by task">
+			<button
+				type="button"
+				class="pill-btn"
+				class:active={activeTask === 'all'}
+				onclick={() => (activeTask = 'all')}
+			>
+				All tasks
+			</button>
+			{#each data.board.tasks as task (task.id)}
+				<button
+					type="button"
+					class="pill-btn"
+					class:active={activeTask === task.id}
+					onclick={() => (activeTask = task.id)}
+				>
+					{task.label}
+				</button>
+			{/each}
+		</div>
+	{/if}
 
 	{#if hasVerified && rawRows.length > 0}
 		<section class="card main-board" aria-labelledby="main-board-heading">
@@ -520,7 +560,21 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.75rem 1.25rem;
+		margin-bottom: 0.65rem;
+	}
+
+	.task-pills {
+		display: flex;
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		gap: 0.45rem;
+		padding-bottom: 0.25rem;
 		margin-bottom: 0.85rem;
+	}
+
+	.task-pills .pill-btn {
+		white-space: nowrap;
+		flex-shrink: 0;
 	}
 
 	.lens-bar {

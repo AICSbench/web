@@ -77,10 +77,19 @@ export interface AgentSummary {
 	stacks: number;
 }
 
+export interface HomeBoardSlice {
+	id: string;
+	label: string;
+	agents: AgentSummary[];
+	harnesses: HarnessSummary[];
+	stacks: StackSummary[];
+}
+
 export interface HomeBoardData {
 	agents: AgentSummary[];
 	harnesses: HarnessSummary[];
 	stacks: StackSummary[];
+	tasks: HomeBoardSlice[];
 }
 export interface HomeHighlights {
 	topAgent: {
@@ -266,10 +275,27 @@ function summarizeAgents(trials: readonly TrialRow[]): AgentSummary[] {
 
 export function homeBoardData(): HomeBoardData {
 	const site = loadExport();
+	const verified = site.trials.filter((trial) => trial.verified);
+	const taskIds = [...new Set(verified.map((trial) => trial.task))].sort();
+	const taskNameOf = (taskId: string) =>
+		site.meta.tasks.find((entry) => entry.id === taskId && entry.name)?.name ?? taskId;
+
+	const tasks: HomeBoardSlice[] = taskIds.map((taskId) => {
+		const taskTrials = verified.filter((trial) => trial.task === taskId);
+		return {
+			id: taskId,
+			label: taskNameOf(taskId),
+			agents: summarizeAgents(taskTrials),
+			harnesses: summarizeHarnesses(taskTrials, site.pages),
+			stacks: summarizeStacks(taskTrials, site.pages)
+		};
+	});
+
 	return {
 		agents: summarizeAgents(site.trials),
 		harnesses: summarizeHarnesses(site.trials, site.pages),
-		stacks: summarizeStacks(site.trials, site.pages)
+		stacks: summarizeStacks(site.trials, site.pages),
+		tasks
 	};
 }
 
