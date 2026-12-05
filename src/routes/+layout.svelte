@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import favicon from '#lib/assets/favicon.svg';
 	import Link from '#lib/components/Link.svelte';
-	import { duration, percent, usd, usdPerMillion } from '#lib/format.ts';
+	import { duration, estimatedUsd, percent, usdPerMillion } from '#lib/format.ts';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
@@ -108,9 +108,11 @@
 											<span class="dd-main">
 												<span class="dd-title">{item.name}</span>
 												<span class="dd-sub">
-													{#if item.meanTokens !== null}{formatTokens(item.meanTokens)} tok{/if}{#if item.meanTokens !== null && item.meanCostUsd !== null}
+													{#if item.meanTokens !== null}{formatTokens(item.meanTokens)} tok{/if}{#if item.meanTokens !== null && item.estimatedCostUsd !== null}
 														·
-													{/if}{#if item.meanCostUsd !== null}{usd(item.meanCostUsd)}{/if}
+													{/if}{#if item.estimatedCostUsd !== null}{estimatedUsd(
+															item.estimatedCostUsd
+														)}{/if}
 												</span>
 											</span>
 											<span class="dd-metric">{percent(item.passRate)}</span>

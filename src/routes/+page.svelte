@@ -2,7 +2,7 @@
 	import Link from '#lib/components/Link.svelte';
 	import Metric from '#lib/components/Metric.svelte';
 	import PageView from '#lib/components/PageView.svelte';
-	import { day, duration, percent, providerLabel, usd } from '#lib/format.ts';
+	import { day, duration, estimatedUsd, percent, providerLabel } from '#lib/format.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -12,7 +12,7 @@
 
 	type Lens = 'agents' | 'harnesses' | 'stacks';
 	type Tier = 'verified' | 'community';
-	type SortKey = 'passRate' | 'meanSeconds' | 'meanTokens' | 'meanCostUsd' | 'trials';
+	type SortKey = 'passRate' | 'meanSeconds' | 'meanTokens' | 'estimatedCostUsd' | 'trials';
 
 	let activeTier = $state<Tier>('verified');
 	const activePool = $derived(
@@ -99,7 +99,7 @@
 		meanSeconds: number | null;
 		stdevSeconds: number | null;
 		meanTokens: number | null;
-		meanCostUsd: number | null;
+		estimatedCostUsd: number | null;
 		lowConfidence: boolean;
 	}
 
@@ -116,7 +116,7 @@
 				meanSeconds: h.meanSeconds,
 				stdevSeconds: h.stdevSeconds,
 				meanTokens: h.meanTokens,
-				meanCostUsd: h.meanCostUsd,
+				estimatedCostUsd: h.estimatedCostUsd,
 				lowConfidence: h.trials < 3
 			}));
 		}
@@ -132,7 +132,7 @@
 				meanSeconds: s.meanSeconds,
 				stdevSeconds: s.stdevSeconds,
 				meanTokens: s.meanTokens,
-				meanCostUsd: s.meanCostUsd,
+				estimatedCostUsd: s.estimatedCostUsd,
 				lowConfidence: s.trials < 3
 			}));
 		}
@@ -152,7 +152,7 @@
 			meanSeconds: a.meanSeconds,
 			stdevSeconds: a.stdevSeconds,
 			meanTokens: a.meanTokens,
-			meanCostUsd: a.meanCostUsd,
+			estimatedCostUsd: a.estimatedCostUsd,
 			lowConfidence: a.trials < 3
 		}));
 	});
@@ -265,11 +265,11 @@
 					</div>
 					<div class="hl-title">{h.name}</div>
 					<div class="hl-meta">
-						{#if h.meanTokens !== null}{formatTokens(h.meanTokens)} tok{/if}{#if h.meanTokens !== null && h.meanCostUsd !== null}
+						{#if h.meanTokens !== null}{formatTokens(h.meanTokens)} tok{/if}{#if h.meanTokens !== null && h.estimatedCostUsd !== null}
 							·
-						{/if}{#if h.meanCostUsd !== null}{usd(
-								h.meanCostUsd
-							)}{/if}{#if h.meanTokens === null && h.meanCostUsd === null && h.meanSeconds !== null}{duration(
+						{/if}{#if h.estimatedCostUsd !== null}{estimatedUsd(
+								h.estimatedCostUsd
+							)}{/if}{#if h.meanTokens === null && h.estimatedCostUsd === null && h.meanSeconds !== null}{duration(
 								h.meanSeconds
 							)} avg{/if}
 					</div>
@@ -426,8 +426,13 @@
 								</button>
 							</th>
 							<th scope="col" class="num">
-								<button type="button" class="sort-btn" onclick={() => toggleSort('meanCostUsd')}>
-									Mean cost {sortKey === 'meanCostUsd' ? (sortAsc ? '↑' : '↓') : ''}
+								<button
+									type="button"
+									class="sort-btn"
+									title="Estimated from trial token counts × official maker list prices (not billed for subscription runs)."
+									onclick={() => toggleSort('estimatedCostUsd')}
+								>
+									Est. API cost {sortKey === 'estimatedCostUsd' ? (sortAsc ? '↑' : '↓') : ''}
 								</button>
 							</th>
 							<th scope="col" class="num">
@@ -494,7 +499,7 @@
 									<Metric value={row.meanTokens} format={formatTokens} />
 								</td>
 								<td class="num">
-									<Metric value={row.meanCostUsd} format={usd} />
+									<Metric value={row.estimatedCostUsd} format={estimatedUsd} />
 								</td>
 								<td class="num">{row.trials}</td>
 							</tr>

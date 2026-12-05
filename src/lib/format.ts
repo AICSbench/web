@@ -26,6 +26,11 @@ export function usd(value: number): string {
 	return value < 0.01 && value > 0 ? `$${value.toFixed(4)}` : `$${value.toFixed(2)}`;
 }
 
+/** 0.4213 -> "~$0.42", 0.0042 -> "~$0.0042". */
+export function estimatedUsd(value: number): string {
+	return `~${usd(value)}`;
+}
+
 const perMillionFormat = new Intl.NumberFormat('en-US', {
 	style: 'currency',
 	currency: 'USD',

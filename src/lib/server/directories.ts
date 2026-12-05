@@ -18,7 +18,7 @@ export interface HarnessSummary {
 	meanSeconds: number | null;
 	stdevSeconds: number | null;
 	meanTokens: number | null;
-	meanCostUsd: number | null;
+	estimatedCostUsd: number | null;
 	models: string[];
 	tasks: { task: string; path: string }[];
 	primaryPath: string;
@@ -34,7 +34,7 @@ export interface StackSummary {
 	meanSeconds: number | null;
 	stdevSeconds: number | null;
 	meanTokens: number | null;
-	meanCostUsd: number | null;
+	estimatedCostUsd: number | null;
 	tasks: { task: string; path: string }[];
 	primaryPath: string;
 }
@@ -51,7 +51,7 @@ export interface NavDropdownData {
 		name: string;
 		passRate: number;
 		meanTokens: number | null;
-		meanCostUsd: number | null;
+		estimatedCostUsd: number | null;
 		path: string;
 	}[];
 	stacks: {
@@ -76,7 +76,7 @@ export interface AgentSummary {
 	meanSeconds: number | null;
 	stdevSeconds: number | null;
 	meanTokens: number | null;
-	meanCostUsd: number | null;
+	estimatedCostUsd: number | null;
 	stacks: number;
 }
 
@@ -111,7 +111,7 @@ export interface HomeHighlights {
 		name: string;
 		passRate: number;
 		meanTokens: number | null;
-		meanCostUsd: number | null;
+		estimatedCostUsd: number | null;
 		meanSeconds: number | null;
 		path: string;
 	} | null;
@@ -137,6 +137,48 @@ function stdev(values: number[]): number | null {
 	return Math.sqrt(variance);
 }
 
+/**
+ * Estimate a trial's API cost in USD from its token counts and the official
+ * maker baseline list price in MODEL_CATALOG, matching reporting._estimated_api_cost.
+ * Returns null when the model is not in the catalog, the token scheme is
+ * unsupported, or any required token count or rate is missing.
+ */
+export function estimateTrialCostUsd(row: TrialRow): number | null {
+	const entry = modelForTrialId(row.model);
+	if (!entry) return null;
+	const tier = baselineTier(entry);
+	const inputRate = tier.inputUsdPerMillion;
+	const outputRate = tier.outputUsdPerMillion;
+	if (inputRate === null || outputRate === null) return null;
+
+	let scheme = row.token_scheme;
+	if (scheme === null && row.harness === 'opencode') {
+		scheme = 'opencode';
+	} else if (scheme === null && row.harness === 'commandcode') {
+		scheme = 'openai';
+	}
+	if (scheme !== 'openai' && scheme !== 'opencode') return null;
+
+	const totalInput = row.input_tokens;
+	const cached = row.cached_input_tokens;
+	let output = row.output_tokens;
+	if (totalInput === null || cached === null || output === null) return null;
+	if (cached < 0 || cached > totalInput || output < 0) return null;
+
+	if (scheme === 'opencode') {
+		if (row.reasoning_tokens === null || row.reasoning_tokens < 0) return null;
+		output += row.reasoning_tokens;
+	}
+
+	let cachedRate = tier.cachedInputUsdPerMillion;
+	if (cachedRate === null) {
+		if (cached !== 0) return null;
+		cachedRate = 0;
+	}
+
+	return ((totalInput - cached) * inputRate + cached * cachedRate + output * outputRate) / 1e6;
+}
+
 function summarizeHarnesses(trials: readonly TrialRow[], pages: readonly Page[]): HarnessSummary[] {
 	const byHarness = new Map<string, TrialRow[]>();
 	for (const row of trials) {
@@ -155,8 +197,8 @@ function summarizeHarnesses(trials: readonly TrialRow[], pages: readonly Page[])
 				.filter((row) => row.total_tokens !== null && row.total_tokens !== undefined)
 				.map((row) => row.total_tokens as number);
 			const costSamples = rows
-				.filter((row) => row.cost_usd !== null && row.cost_usd !== undefined)
-				.map((row) => row.cost_usd as number);
+				.map((row) => estimateTrialCostUsd(row))
+				.filter((cost): cost is number => cost !== null);
 			const tasks = harnessPages
 				.filter((page) => page.params.harness === name && page.params.task)
 				.map((page) => ({ task: page.params.task!, path: page.path }))
@@ -170,7 +212,7 @@ function summarizeHarnesses(trials: readonly TrialRow[], pages: readonly Page[])
 				meanSeconds: mean(timed),
 				stdevSeconds: stdev(timed),
 				meanTokens: mean(tokenSamples),
-				meanCostUsd: mean(costSamples),
+				estimatedCostUsd: mean(costSamples),
 				models,
 				tasks,
 				primaryPath: tasks[0]?.path ?? '/harnesses/'
@@ -206,8 +248,8 @@ function summarizeStacks(trials: readonly TrialRow[], pages: readonly Page[]): S
 				.filter((row) => row.total_tokens !== null && row.total_tokens !== undefined)
 				.map((row) => row.total_tokens as number);
 			const costSamples = rows
-				.filter((row) => row.cost_usd !== null && row.cost_usd !== undefined)
-				.map((row) => row.cost_usd as number);
+				.map((row) => estimateTrialCostUsd(row))
+				.filter((cost): cost is number => cost !== null);
 			const tasks = stackPages
 				.filter((page) => page.params.stack === name && page.params.task)
 				.map((page) => ({ task: page.params.task!, path: page.path }))
@@ -223,7 +265,7 @@ function summarizeStacks(trials: readonly TrialRow[], pages: readonly Page[]): S
 				meanSeconds: mean(timed),
 				stdevSeconds: stdev(timed),
 				meanTokens: mean(tokenSamples),
-				meanCostUsd: mean(costSamples),
+				estimatedCostUsd: mean(costSamples),
 				tasks,
 				primaryPath: tasks[0]?.path ?? '/stacks/'
 			};
@@ -258,8 +300,8 @@ function summarizeAgents(trials: readonly TrialRow[]): AgentSummary[] {
 				.filter((row) => row.total_tokens !== null && row.total_tokens !== undefined)
 				.map((row) => row.total_tokens as number);
 			const costSamples = rows
-				.filter((row) => row.cost_usd !== null && row.cost_usd !== undefined)
-				.map((row) => row.cost_usd as number);
+				.map((row) => estimateTrialCostUsd(row))
+				.filter((cost): cost is number => cost !== null);
 			const providers = new Set(rows.map((row) => row.provider).filter(Boolean));
 			const first = rows[0];
 			const profile = first ? modelForTrialId(first.model) : null;
@@ -275,7 +317,7 @@ function summarizeAgents(trials: readonly TrialRow[]): AgentSummary[] {
 				meanSeconds: mean(timed),
 				stdevSeconds: stdev(timed),
 				meanTokens: mean(tokenSamples),
-				meanCostUsd: mean(costSamples),
+				estimatedCostUsd: mean(costSamples),
 				stacks: new Set(rows.map((row) => row.stack)).size
 			};
 		})
@@ -348,7 +390,7 @@ export function navMenuData(): NavDropdownData {
 			name: entry.name,
 			passRate: entry.passRate,
 			meanTokens: entry.meanTokens,
-			meanCostUsd: entry.meanCostUsd,
+			estimatedCostUsd: entry.estimatedCostUsd,
 			path: entry.primaryPath
 		}));
 
@@ -389,8 +431,8 @@ export function homeHighlights(homePage: Page): HomeHighlights {
 				const aTok = a.meanTokens ?? Infinity;
 				const bTok = b.meanTokens ?? Infinity;
 				if (aTok !== bTok) return aTok - bTok;
-				const aCost = a.meanCostUsd ?? Infinity;
-				const bCost = b.meanCostUsd ?? Infinity;
+				const aCost = a.estimatedCostUsd ?? Infinity;
+				const bCost = b.estimatedCostUsd ?? Infinity;
 				if (aCost !== bCost) return aCost - bCost;
 				return (a.meanSeconds ?? Infinity) - (b.meanSeconds ?? Infinity);
 			})[0] ??
@@ -424,7 +466,7 @@ export function homeHighlights(homePage: Page): HomeHighlights {
 					name: efficientHarness.name,
 					passRate: efficientHarness.passRate,
 					meanTokens: efficientHarness.meanTokens,
-					meanCostUsd: efficientHarness.meanCostUsd,
+					estimatedCostUsd: efficientHarness.estimatedCostUsd,
 					meanSeconds: efficientHarness.meanSeconds,
 					path: efficientHarness.primaryPath
 				}

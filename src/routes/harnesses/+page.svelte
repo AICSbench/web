@@ -3,13 +3,13 @@
 	import Link from '#lib/components/Link.svelte';
 	import Metric from '#lib/components/Metric.svelte';
 	import SeoHead from '#lib/components/SeoHead.svelte';
-	import { duration, percent, usd } from '#lib/format.ts';
+	import { duration, estimatedUsd, percent } from '#lib/format.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
 	let query = $state('');
-	let sortKey = $state<'passRate' | 'meanSeconds' | 'meanTokens' | 'meanCostUsd' | 'trials'>(
+	let sortKey = $state<'passRate' | 'meanSeconds' | 'meanTokens' | 'estimatedCostUsd' | 'trials'>(
 		'passRate'
 	);
 	let sortAsc = $state(false);
@@ -107,8 +107,13 @@
 							</button>
 						</th>
 						<th scope="col" class="num">
-							<button type="button" class="sort-btn" onclick={() => toggleSort('meanCostUsd')}>
-								Mean cost {sortKey === 'meanCostUsd' ? (sortAsc ? '↑' : '↓') : ''}
+							<button
+								type="button"
+								class="sort-btn"
+								title="Estimated from trial token counts × official maker list prices (not billed for subscription runs)."
+								onclick={() => toggleSort('estimatedCostUsd')}
+							>
+								Est. API cost {sortKey === 'estimatedCostUsd' ? (sortAsc ? '↑' : '↓') : ''}
 							</button>
 						</th>
 						<th scope="col">Task pages</th>
@@ -146,8 +151,8 @@
 							<td class="num" data-label="Mean tokens">
 								<Metric value={entry.meanTokens} format={formatTokens} />
 							</td>
-							<td class="num" data-label="Mean cost">
-								<Metric value={entry.meanCostUsd} format={usd} />
+							<td class="num" data-label="Est. API cost">
+								<Metric value={entry.estimatedCostUsd} format={estimatedUsd} />
 							</td>
 							<td data-label="Task pages">
 								<ul class="inline">
