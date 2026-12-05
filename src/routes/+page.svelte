@@ -11,11 +11,17 @@
 		n >= 1000 ? `${(n / 1000).toFixed(1)}k` : Math.round(n).toLocaleString('en-US');
 
 	type Lens = 'agents' | 'harnesses' | 'stacks';
+	type Tier = 'verified' | 'community';
 	type SortKey = 'passRate' | 'meanSeconds' | 'meanTokens' | 'meanCostUsd' | 'trials';
+
+	let activeTier = $state<Tier>('verified');
+	const activePool = $derived(
+		activeTier === 'verified' ? data.board.verified : data.board.community
+	);
 
 	// Default to whichever lens has the richest multi-row comparison.
 	const defaultLens = $derived<Lens>(
-		data.board.stacks.length > data.board.agents.length ? 'stacks' : 'agents'
+		activePool.stacks.length > activePool.agents.length ? 'stacks' : 'agents'
 	);
 
 	let activeLens = $state<Lens | null>(null);
@@ -26,15 +32,21 @@
 	let sortKey = $state<SortKey>('meanSeconds');
 	let sortAsc = $state(true);
 
+	function selectTier(next: Tier) {
+		activeTier = next;
+		activeTask = 'all';
+		query = '';
+	}
+
 	const activeSlice = $derived.by(() => {
-		if (activeTask === 'all') return data.board;
-		return data.board.tasks.find((task) => task.id === activeTask) ?? data.board;
+		if (activeTask === 'all') return activePool;
+		return activePool.tasks.find((task) => task.id === activeTask) ?? activePool;
 	});
 
 	const activeTaskLabel = $derived(
 		activeTask === 'all'
 			? null
-			: (data.board.tasks.find((task) => task.id === activeTask)?.label ?? activeTask)
+			: (activePool.tasks.find((task) => task.id === activeTask)?.label ?? activeTask)
 	);
 
 	function selectLens(next: Lens) {
@@ -160,13 +172,14 @@
 
 	const lensMeta = $derived.by(() => {
 		const suffix = activeTaskLabel ? ` · ${activeTaskLabel}` : '';
+		const tierLabel = activeTier === 'verified' ? 'Verified' : 'Community (unverified)';
 		if (lens === 'harnesses') {
 			return {
 				title: `Top Harnesses${suffix}`,
 				colLabel: 'CLI Harness',
 				context: activeTaskLabel
-					? `Verified CLI harnesses on ${activeTaskLabel}, compared by pass rate, agent time, mean tokens, and cost.`
-					: 'Verified CLI coding harnesses compared by pass rate, agent time, mean tokens, and cost.',
+					? `${tierLabel} CLI harnesses on ${activeTaskLabel}, compared by pass rate, agent time, mean tokens, and cost.`
+					: `${tierLabel} CLI coding harnesses compared by pass rate, agent time, mean tokens, and cost.`,
 				otherLabel: 'Other harnesses — View all harnesses →',
 				otherPath: '/harnesses/'
 			};
@@ -176,8 +189,8 @@
 				title: `Top Programming Stacks${suffix}`,
 				colLabel: 'Programming Stack',
 				context: activeTaskLabel
-					? `Verified languages & frameworks on ${activeTaskLabel}, ranked by speed and token efficiency.`
-					: 'Verified languages & frameworks ranked by how fast and token-efficiently AI agents pass acceptance suites.',
+					? `${tierLabel} languages & frameworks on ${activeTaskLabel}, ranked by speed and token efficiency.`
+					: `${tierLabel} languages & frameworks ranked by how fast and token-efficiently AI agents pass acceptance suites.`,
 				otherLabel: 'Other stacks — View all stacks →',
 				otherPath: '/stacks/'
 			};
@@ -186,8 +199,8 @@
 			title: `Top Models & Agents${suffix}`,
 			colLabel: 'Agent (Harness + Model)',
 			context: activeTaskLabel
-				? `Verified harness + model combinations on ${activeTaskLabel}.`
-				: 'Verified harness + model combinations across published benchmark trials.',
+				? `${tierLabel} harness + model combinations on ${activeTaskLabel}.`
+				: `${tierLabel} harness + model combinations across published benchmark trials.`,
 			otherLabel: 'Other models — View all models →',
 			otherPath: '/models/'
 		};
@@ -300,22 +313,47 @@
 			</button>
 		</div>
 
-		{#if data.siteStats && (data.siteStats.totalTrials > 0 || data.siteStats.models > 0)}
-			<div class="inline-stats" aria-label="Benchmark overview">
-				<span>
-					<strong>{data.siteStats.verifiedTrials.toLocaleString('en-US')}</strong> verified
-				</span>
-				<span>·</span>
-				<span><strong>{data.siteStats.tasks.toLocaleString('en-US')}</strong> tasks</span>
-				<span>·</span>
-				<span><strong>{data.siteStats.runs.toLocaleString('en-US')}</strong> runs</span>
-				<span>·</span>
-				<span><strong>{data.siteStats.models.toLocaleString('en-US')}</strong> models</span>
+		<div class="tier-controls">
+			<div class="lens-bar" role="tablist" aria-label="Result pool">
+				<button
+					type="button"
+					role="tab"
+					class="lens-btn"
+					class:active={activeTier === 'verified'}
+					aria-selected={activeTier === 'verified'}
+					onclick={() => selectTier('verified')}
+				>
+					Verified
+				</button>
+				<button
+					type="button"
+					role="tab"
+					class="lens-btn"
+					class:active={activeTier === 'community'}
+					aria-selected={activeTier === 'community'}
+					onclick={() => selectTier('community')}
+				>
+					Community
+				</button>
 			</div>
-		{/if}
+
+			{#if data.siteStats && (data.siteStats.totalTrials > 0 || data.siteStats.models > 0)}
+				<div class="inline-stats" aria-label="Benchmark overview">
+					<span>
+						<strong>{data.siteStats.verifiedTrials.toLocaleString('en-US')}</strong> verified
+					</span>
+					<span>·</span>
+					<span><strong>{data.siteStats.tasks.toLocaleString('en-US')}</strong> tasks</span>
+					<span>·</span>
+					<span><strong>{data.siteStats.runs.toLocaleString('en-US')}</strong> runs</span>
+					<span>·</span>
+					<span><strong>{data.siteStats.models.toLocaleString('en-US')}</strong> models</span>
+				</div>
+			{/if}
+		</div>
 	</div>
 
-	{#if data.board.tasks.length > 0}
+	{#if activePool.tasks.length > 0}
 		<div class="task-pills" role="group" aria-label="Filter by task">
 			<button
 				type="button"
@@ -325,7 +363,7 @@
 			>
 				All tasks
 			</button>
-			{#each data.board.tasks as task (task.id)}
+			{#each activePool.tasks as task (task.id)}
 				<button
 					type="button"
 					class="pill-btn"
@@ -338,11 +376,18 @@
 		</div>
 	{/if}
 
-	{#if hasVerified && rawRows.length > 0}
+	{#if (activeTier === 'verified' && hasVerified && rawRows.length > 0) || (activeTier === 'community' && rawRows.length > 0)}
 		<section class="card main-board" aria-labelledby="main-board-heading">
 			<div class="board-head">
 				<div>
-					<h2 id="main-board-heading">{lensMeta.title}</h2>
+					<div class="board-title-row">
+						<h2 id="main-board-heading">{lensMeta.title}</h2>
+						{#if activeTier === 'verified'}
+							<span class="badge verified">Verified</span>
+						{:else}
+							<span class="badge community">Community</span>
+						{/if}
+					</div>
 					<p class="sub board-ctx">{lensMeta.context}</p>
 				</div>
 				<input
@@ -464,6 +509,8 @@
 				</span>
 			</div>
 		</section>
+	{:else if activeTier === 'community'}
+		<p class="unavailable">No community runs yet.</p>
 	{:else}
 		<p class="unavailable">No verified runs yet.</p>
 	{/if}
@@ -610,6 +657,20 @@
 		background: var(--surface-card);
 		color: var(--text);
 		box-shadow: var(--shadow-sm);
+	}
+
+	.tier-controls {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.65rem 1rem;
+	}
+
+	.board-title-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
 	}
 
 	.inline-stats {

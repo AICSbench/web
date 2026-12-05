@@ -85,11 +85,16 @@ export interface HomeBoardSlice {
 	stacks: StackSummary[];
 }
 
-export interface HomeBoardData {
+export interface HomeBoardPool {
 	agents: AgentSummary[];
 	harnesses: HarnessSummary[];
 	stacks: StackSummary[];
 	tasks: HomeBoardSlice[];
+}
+
+export interface HomeBoardData {
+	verified: HomeBoardPool;
+	community: HomeBoardPool;
 }
 export interface HomeHighlights {
 	topAgent: {
@@ -123,9 +128,8 @@ function mean(values: number[]): number | null {
 }
 
 function summarizeHarnesses(trials: readonly TrialRow[], pages: readonly Page[]): HarnessSummary[] {
-	const verified = trials.filter((trial) => trial.verified);
 	const byHarness = new Map<string, TrialRow[]>();
-	for (const row of verified) {
+	for (const row of trials) {
 		const list = byHarness.get(row.harness) ?? [];
 		list.push(row);
 		byHarness.set(row.harness, list);
@@ -174,9 +178,8 @@ function summarizeHarnesses(trials: readonly TrialRow[], pages: readonly Page[])
 }
 
 function summarizeStacks(trials: readonly TrialRow[], pages: readonly Page[]): StackSummary[] {
-	const verified = trials.filter((trial) => trial.verified);
 	const byStack = new Map<string, TrialRow[]>();
-	for (const row of verified) {
+	for (const row of trials) {
 		const list = byStack.get(row.stack) ?? [];
 		list.push(row);
 		byStack.set(row.stack, list);
@@ -226,9 +229,8 @@ function summarizeStacks(trials: readonly TrialRow[], pages: readonly Page[]): S
 }
 
 function summarizeAgents(trials: readonly TrialRow[]): AgentSummary[] {
-	const verified = trials.filter((trial) => trial.verified);
 	const byAgent = new Map<string, TrialRow[]>();
-	for (const row of verified) {
+	for (const row of trials) {
 		const key = `${row.harness} + ${row.model}`;
 		const list = byAgent.get(key) ?? [];
 		list.push(row);
@@ -273,34 +275,46 @@ function summarizeAgents(trials: readonly TrialRow[]): AgentSummary[] {
 		});
 }
 
-export function homeBoardData(): HomeBoardData {
-	const site = loadExport();
-	const verified = site.trials.filter((trial) => trial.verified);
-	const taskIds = [...new Set(verified.map((trial) => trial.task))].sort();
-	const taskNameOf = (taskId: string) =>
-		site.meta.tasks.find((entry) => entry.id === taskId && entry.name)?.name ?? taskId;
-
+function buildBoardPool(
+	trials: readonly TrialRow[],
+	pages: readonly Page[],
+	taskNameOf: (taskId: string) => string
+): HomeBoardPool {
+	const taskIds = [...new Set(trials.map((trial) => trial.task))].sort();
 	const tasks: HomeBoardSlice[] = taskIds.map((taskId) => {
-		const taskTrials = verified.filter((trial) => trial.task === taskId);
+		const taskTrials = trials.filter((trial) => trial.task === taskId);
 		return {
 			id: taskId,
 			label: taskNameOf(taskId),
 			agents: summarizeAgents(taskTrials),
-			harnesses: summarizeHarnesses(taskTrials, site.pages),
-			stacks: summarizeStacks(taskTrials, site.pages)
+			harnesses: summarizeHarnesses(taskTrials, pages),
+			stacks: summarizeStacks(taskTrials, pages)
 		};
 	});
+	return {
+		agents: summarizeAgents(trials),
+		harnesses: summarizeHarnesses(trials, pages),
+		stacks: summarizeStacks(trials, pages),
+		tasks
+	};
+}
+
+export function homeBoardData(): HomeBoardData {
+	const site = loadExport();
+	const verifiedTrials = site.trials.filter((trial) => trial.verified);
+	const communityTrials = site.trials.filter((trial) => !trial.verified);
+	const taskNameOf = (taskId: string) =>
+		site.meta.tasks.find((entry) => entry.id === taskId && entry.name)?.name ?? taskId;
 
 	return {
-		agents: summarizeAgents(site.trials),
-		harnesses: summarizeHarnesses(site.trials, site.pages),
-		stacks: summarizeStacks(site.trials, site.pages),
-		tasks
+		verified: buildBoardPool(verifiedTrials, site.pages, taskNameOf),
+		community: buildBoardPool(communityTrials, site.pages, taskNameOf)
 	};
 }
 
 export function navMenuData(): NavDropdownData {
 	const site = loadExport();
+	const verifiedTrials = site.trials.filter((trial) => trial.verified);
 	const models = MODEL_CATALOG.map((model) => {
 		const results = summarizeModelResults(model, site.trials);
 		const price = baselineTier(model);
@@ -315,7 +329,7 @@ export function navMenuData(): NavDropdownData {
 		.sort((a, b) => (b.passRate ?? -1) - (a.passRate ?? -1))
 		.slice(0, 5);
 
-	const harnesses = summarizeHarnesses(site.trials, site.pages)
+	const harnesses = summarizeHarnesses(verifiedTrials, site.pages)
 		.slice(0, 5)
 		.map((entry) => ({
 			name: entry.name,
@@ -325,7 +339,7 @@ export function navMenuData(): NavDropdownData {
 			path: entry.primaryPath
 		}));
 
-	const stacks = summarizeStacks(site.trials, site.pages)
+	const stacks = summarizeStacks(verifiedTrials, site.pages)
 		.slice(0, 5)
 		.map((entry) => ({
 			name: entry.name,
@@ -341,8 +355,9 @@ export function navMenuData(): NavDropdownData {
 
 export function homeHighlights(homePage: Page): HomeHighlights {
 	const site = loadExport();
-	const harnesses = summarizeHarnesses(site.trials, site.pages);
-	const stacks = summarizeStacks(site.trials, site.pages);
+	const verifiedTrials = site.trials.filter((trial) => trial.verified);
+	const harnesses = summarizeHarnesses(verifiedTrials, site.pages);
+	const stacks = summarizeStacks(verifiedTrials, site.pages);
 
 	const agentRows = homePage.sections
 		.filter((section) => section.verified_only && section.by === 'harness_model')
@@ -416,13 +431,14 @@ export function homeHighlights(homePage: Page): HomeHighlights {
 
 export function harnessDirectoryData() {
 	const site = loadExport();
+	const verifiedTrials = site.trials.filter((trial) => trial.verified);
 	const path = '/harnesses/';
 	const url = absolute(path);
 	const siteUrl = absolute('/');
 	const title = 'AI Coding Harnesses: Efficiency, Cost & Speed';
 	const description =
 		'Compare CLI coding harnesses (Claude Code, Codex, OpenCode) by verified pass rate, mean token usage, API cost, and execution time.';
-	const harnesses = summarizeHarnesses(site.trials, site.pages);
+	const harnesses = summarizeHarnesses(verifiedTrials, site.pages);
 	const breadcrumbs: Crumb[] = [{ label: 'Home', path: '/' }, { label: 'Harnesses' }];
 	return {
 		harnesses,
@@ -457,13 +473,14 @@ export function harnessDirectoryData() {
 
 export function stackDirectoryData() {
 	const site = loadExport();
+	const verifiedTrials = site.trials.filter((trial) => trial.verified);
 	const path = '/stacks/';
 	const url = absolute(path);
 	const siteUrl = absolute('/');
 	const title = 'Programming Stacks: AI Coding Speed & Efficiency';
 	const description =
 		'Compare programming languages and frameworks by how fast and token-efficiently AI coding agents pass verified acceptance suites.';
-	const stacks = summarizeStacks(site.trials, site.pages);
+	const stacks = summarizeStacks(verifiedTrials, site.pages);
 	const breadcrumbs: Crumb[] = [{ label: 'Home', path: '/' }, { label: 'Stacks' }];
 	return {
 		stacks,
