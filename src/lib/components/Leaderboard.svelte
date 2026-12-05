@@ -24,7 +24,7 @@
 	const label = $derived(axisLabel(section.by));
 </script>
 
-<section class="leaderboard" aria-labelledby="{id}-heading">
+<section class="card leaderboard" aria-labelledby="{id}-heading">
 	<SectionHeader {section} id="{id}-heading" level={headingLevel} {status} />
 
 	{#if section.refused !== null}
@@ -54,7 +54,16 @@
 					{#each section.rows as row, index (index)}
 						{@const profile = profileForRowValue(section.by, row.value)}
 						<tr>
-							<td class="num">{index + 1}</td>
+							<td class="num">
+								<span
+									class="rank-pill"
+									class:rank-1={index === 0}
+									class:rank-2={index === 1}
+									class:rank-3={index === 2}
+								>
+									{index + 1}
+								</span>
+							</td>
 							<th scope="row" class="value">
 								{#if profile}
 									<Link path={`/models/${profile.slug}/`}>
@@ -68,7 +77,12 @@
 								{/if}
 							</th>
 							<td class="num">
-								{percent(row.success_rate)}
+								<span class="inline-rate">
+									<span class="mini-bar" aria-hidden="true">
+										<span style:width={`${Math.round(row.success_rate * 100)}%`}></span>
+									</span>
+									<strong>{percent(row.success_rate)}</strong>
+								</span>
 								<span class="sub">({row.passed}/{row.trials})</span>
 							</td>
 							<td class="num">
@@ -98,39 +112,58 @@
 				</tbody>
 			</table>
 		</div>
-		<div class="charts">
-			<BarChart rows={section.rows} metric="success" {label} />
-			<BarChart rows={section.rows} metric="time" {label} />
-		</div>
+		<details class="charts-toggle" open>
+			<summary>Visual comparison</summary>
+			<div class="charts">
+				<BarChart rows={section.rows} metric="success" {label} />
+				<BarChart rows={section.rows} metric="time" {label} />
+			</div>
+		</details>
 	{/if}
 </section>
 
 <style>
 	.leaderboard {
-		border: 1px solid var(--border);
-		border-radius: 8px;
-		padding: 1rem;
-		margin: 1rem 0 1.5rem;
-		min-width: 0;
+		margin-bottom: 1.65rem;
 	}
 
 	th.value {
 		font-weight: 600;
 		background: none;
 		overflow-wrap: anywhere;
-		min-width: 9rem;
+		min-width: 10rem;
 	}
 
 	.refused {
 		background: var(--warn-bg);
 		color: var(--warn-text);
-		padding: 0.6rem 0.8rem;
-		border-radius: 6px;
+		padding: 0.7rem 0.95rem;
+		border-radius: var(--radius-md);
+		margin: 0.5rem 0 0;
+	}
+
+	.charts-toggle {
+		margin-top: 1rem;
+		padding-top: 0.85rem;
+		border-top: 1px solid var(--border);
+	}
+
+	.charts-toggle > summary {
+		cursor: pointer;
+		font-size: 0.8rem;
+		font-weight: 600;
+		color: var(--muted);
+		user-select: none;
+	}
+
+	.charts-toggle > summary:hover {
+		color: var(--text);
 	}
 
 	.charts {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
-		gap: 1rem 2rem;
+		grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+		gap: 1.25rem 2.25rem;
+		margin-top: 0.9rem;
 	}
 </style>

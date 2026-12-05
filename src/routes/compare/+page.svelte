@@ -532,54 +532,62 @@
 <style>
 	.controls {
 		display: grid;
-		gap: 0.75rem;
-		margin: 1rem 0;
-		padding: 0.75rem;
+		gap: 0.9rem;
+		margin: 1rem 0 1.5rem;
+		padding: 1.15rem 1.25rem;
 		border: 1px solid var(--border);
-		border-radius: 8px;
+		border-radius: var(--radius-lg);
 		background: var(--surface);
+		box-shadow: var(--shadow-sm);
 	}
 
 	.row {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.5rem 1rem;
+		gap: 0.65rem 1.1rem;
 		align-items: end;
 	}
 
 	.row label {
 		display: grid;
-		gap: 0.15rem;
-		font-size: 0.875rem;
+		gap: 0.25rem;
+		font-size: 0.85rem;
+		font-weight: 550;
+		color: var(--muted);
 	}
 
 	.row.checks {
 		align-items: center;
+		padding-top: 0.25rem;
 	}
 
 	.row.checks label {
 		display: flex;
-		gap: 0.35rem;
+		gap: 0.4rem;
 		align-items: center;
+		color: var(--text);
+		font-weight: 500;
 	}
 
 	select,
 	input[type='date'] {
 		font: inherit;
-		padding: 0.25rem;
-		background: var(--bg);
 		color: var(--text);
-		border: 1px solid var(--border);
-		border-radius: 4px;
+		padding: 0.4rem 0.6rem;
+		background: var(--surface-card);
+		border: 1px solid var(--border-strong);
+		border-radius: var(--radius-sm);
 	}
 
 	fieldset {
 		border: 1px solid var(--border);
-		border-radius: 6px;
-		padding: 0.5rem 0.75rem;
+		border-radius: var(--radius-md);
+		background: var(--surface-card);
+		padding: 0.65rem 0.9rem;
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.35rem 1rem;
+		gap: 0.4rem 1.1rem;
+		margin: 0;
 	}
 
 	fieldset.attention,
@@ -589,21 +597,25 @@
 	}
 
 	legend {
-		font-size: 0.875rem;
+		font-size: 0.8rem;
+		font-weight: 650;
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
 		color: var(--muted);
-		padding: 0 0.25rem;
+		padding: 0 0.35rem;
 	}
 
 	fieldset label {
 		display: flex;
-		gap: 0.35rem;
+		gap: 0.4rem;
 		align-items: center;
-		font-size: 0.875rem;
+		font-size: 0.88rem;
+		color: var(--text);
 	}
 
 	.tasks {
 		display: grid;
-		gap: 0.25rem;
+		gap: 0.35rem;
 	}
 
 	.task-row {
@@ -615,22 +627,24 @@
 
 	.filters {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
-		gap: 0.4rem;
+		grid-template-columns: repeat(auto-fit, minmax(min(13.5rem, 100%), 1fr));
+		gap: 0.5rem;
 	}
 
 	.hint {
-		margin: 0 0 0.5rem;
+		margin: 0 0 0.75rem;
 		color: var(--warn-text);
 		background: var(--warn-bg);
-		padding: 0.4rem 0.6rem;
-		border-radius: 6px;
+		border: 1px solid var(--warn-border);
+		padding: 0.55rem 0.8rem;
+		border-radius: var(--radius-md);
 	}
 
 	.refused {
 		background: var(--warn-bg);
 		color: var(--warn-text);
-		padding: 0.6rem 0.8rem;
-		border-radius: 6px;
+		border: 1px solid var(--warn-border);
+		padding: 0.7rem 0.95rem;
+		border-radius: var(--radius-md);
 	}
 </style>

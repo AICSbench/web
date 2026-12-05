@@ -30,6 +30,7 @@
 </script>
 
 <figure class="chart">
+	<figcaption>{title}</figcaption>
 	<ul>
 		{#each rows as row, index (index)}
 			<li>
@@ -39,38 +40,46 @@
 						{text(row)}
 					</span>
 				</div>
-				<svg width="100%" height="14" aria-hidden="true">
-					<rect class="track" x="0" y="0" width="100%" height="14" rx="2" />
+				<svg width="100%" height="10" aria-hidden="true">
+					<rect class="track" x="0" y="1" width="100%" height="8" rx="4" />
 					{#if metric === 'success'}
-						<rect class="bar" x="0" y="0" width="{share(row.success_rate)}%" height="14" rx="2" />
+						<rect class="bar" x="0" y="1" width="{share(row.success_rate)}%" height="8" rx="4" />
 					{:else if row.mean_seconds !== null}
 						<rect
 							class="bar time"
 							x="0"
-							y="0"
+							y="1"
 							width="{share(row.mean_seconds)}%"
-							height="14"
-							rx="2"
+							height="8"
+							rx="4"
 						/>
 						{#if row.stdev_seconds !== null && row.stdev_seconds > 0}
 							{@const low = share(Math.max(0, row.mean_seconds - row.stdev_seconds))}
 							{@const high = share(row.mean_seconds + row.stdev_seconds)}
-							<line class="whisker" x1="{low}%" x2="{high}%" y1="7" y2="7" />
-							<line class="whisker" x1="{low}%" x2="{low}%" y1="2" y2="12" />
-							<line class="whisker" x1="{high}%" x2="{high}%" y1="2" y2="12" />
+							<line class="whisker" x1="{low}%" x2="{high}%" y1="5" y2="5" />
+							<line class="whisker" x1="{low}%" x2="{low}%" y1="1" y2="9" />
+							<line class="whisker" x1="{high}%" x2="{high}%" y1="1" y2="9" />
 						{/if}
 					{/if}
 				</svg>
 			</li>
 		{/each}
 	</ul>
-	<figcaption>{title}</figcaption>
 </figure>
 
 <style>
 	.chart {
 		margin: 0;
 		min-width: 0;
+	}
+
+	figcaption {
+		color: var(--muted);
+		font-size: 0.78rem;
+		font-weight: 650;
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+		margin-bottom: 0.75rem;
 	}
 
 	ul {
@@ -80,7 +89,11 @@
 	}
 
 	li {
-		margin-bottom: 0.6rem;
+		margin-bottom: 0.7rem;
+	}
+
+	li:last-child {
+		margin-bottom: 0;
 	}
 
 	.head {
@@ -88,24 +101,27 @@
 		flex-wrap: wrap;
 		justify-content: space-between;
 		gap: 0 0.75rem;
-		font-size: 13px;
+		font-size: 0.84rem;
 		line-height: 1.35;
-		margin-bottom: 0.2rem;
+		margin-bottom: 0.25rem;
 	}
 
 	.label {
 		min-width: 0;
+		font-weight: 500;
 		overflow-wrap: anywhere;
 	}
 
 	.value {
 		margin-left: auto;
 		font-variant-numeric: tabular-nums;
+		font-weight: 600;
 		white-space: nowrap;
 	}
 
 	.missing {
 		color: var(--muted);
+		font-weight: 400;
 		font-style: italic;
 	}
 
@@ -128,12 +144,7 @@
 
 	.whisker {
 		stroke: var(--whisker);
-		stroke-width: 1.5;
-	}
-
-	figcaption {
-		color: var(--muted);
-		font-size: 0.8rem;
-		margin-top: 0.25rem;
+		stroke-width: 1.75;
+		stroke-linecap: round;
 	}
 </style>
