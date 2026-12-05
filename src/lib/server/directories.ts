@@ -16,6 +16,7 @@ export interface HarnessSummary {
 	passed: number;
 	passRate: number;
 	meanSeconds: number | null;
+	stdevSeconds: number | null;
 	meanTokens: number | null;
 	meanCostUsd: number | null;
 	models: string[];
@@ -31,6 +32,7 @@ export interface StackSummary {
 	passed: number;
 	passRate: number;
 	meanSeconds: number | null;
+	stdevSeconds: number | null;
 	meanTokens: number | null;
 	meanCostUsd: number | null;
 	tasks: { task: string; path: string }[];
@@ -72,6 +74,7 @@ export interface AgentSummary {
 	passed: number;
 	passRate: number;
 	meanSeconds: number | null;
+	stdevSeconds: number | null;
 	meanTokens: number | null;
 	meanCostUsd: number | null;
 	stacks: number;
@@ -127,6 +130,13 @@ function mean(values: number[]): number | null {
 	return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
+function stdev(values: number[]): number | null {
+	if (values.length < 2) return null;
+	const avg = mean(values)!;
+	const variance = values.reduce((sum, value) => sum + (value - avg) ** 2, 0) / (values.length - 1);
+	return Math.sqrt(variance);
+}
+
 function summarizeHarnesses(trials: readonly TrialRow[], pages: readonly Page[]): HarnessSummary[] {
 	const byHarness = new Map<string, TrialRow[]>();
 	for (const row of trials) {
@@ -158,6 +168,7 @@ function summarizeHarnesses(trials: readonly TrialRow[], pages: readonly Page[])
 				passed: passedRows.length,
 				passRate: rows.length > 0 ? passedRows.length / rows.length : 0,
 				meanSeconds: mean(timed),
+				stdevSeconds: stdev(timed),
 				meanTokens: mean(tokenSamples),
 				meanCostUsd: mean(costSamples),
 				models,
@@ -210,6 +221,7 @@ function summarizeStacks(trials: readonly TrialRow[], pages: readonly Page[]): S
 				passed: passedRows.length,
 				passRate: rows.length > 0 ? passedRows.length / rows.length : 0,
 				meanSeconds: mean(timed),
+				stdevSeconds: stdev(timed),
 				meanTokens: mean(tokenSamples),
 				meanCostUsd: mean(costSamples),
 				tasks,
@@ -261,6 +273,7 @@ function summarizeAgents(trials: readonly TrialRow[]): AgentSummary[] {
 				passed: passedRows.length,
 				passRate: rows.length > 0 ? passedRows.length / rows.length : 0,
 				meanSeconds: mean(timed),
+				stdevSeconds: stdev(timed),
 				meanTokens: mean(tokenSamples),
 				meanCostUsd: mean(costSamples),
 				stacks: new Set(rows.map((row) => row.stack)).size

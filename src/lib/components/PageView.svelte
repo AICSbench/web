@@ -14,6 +14,7 @@
 	let {
 		data,
 		children,
+		headerMeta,
 		afterSections,
 		collapseVerified = false,
 		collapseLabel = 'Leaderboard per task'
@@ -29,6 +30,7 @@
 			profile?: ModelEntry | null;
 		};
 		children?: Snippet;
+		headerMeta?: Snippet;
 		afterSections?: Snippet;
 		collapseVerified?: boolean;
 		collapseLabel?: string;
@@ -91,6 +93,9 @@
 	const visibleVerified = $derived(
 		showTabs && activeTab !== 'all' ? verified.slice(activeTab, activeTab + 1) : verified
 	);
+	const relatedLinks = $derived(
+		page.path === '/' ? page.links.filter((link) => !link.path.startsWith('/runs/')) : page.links
+	);
 </script>
 
 <SeoHead
@@ -106,8 +111,17 @@
 {/if}
 
 <header class="page-header" class:is-home={page.path === '/'}>
-	<h1>{page.title}</h1>
-	<p class="lead">{page.description}</p>
+	<div class="header-row">
+		<div class="header-copy">
+			<h1>{page.title}</h1>
+			<p class="lead">{page.description}</p>
+		</div>
+		{#if headerMeta}
+			<div class="header-meta">
+				{@render headerMeta()}
+			</div>
+		{/if}
+	</div>
 
 	{#if data.profile}
 		<p class="model-profile">
@@ -195,11 +209,11 @@
 	{/each}
 {/if}
 
-{#if page.links.length > 0}
+{#if relatedLinks.length > 0}
 	<nav class="related" aria-label="Related pages">
 		<h2>Related pages</h2>
 		<ul class="related-grid">
-			{#each page.links as link (link.path)}
+			{#each relatedLinks as link (link.path)}
 				<li><Link path={link.path}>{link.label}</Link></li>
 			{/each}
 		</ul>
@@ -216,6 +230,23 @@
 	.page-header.is-home {
 		margin-bottom: 1.15rem;
 		padding-bottom: 0.95rem;
+	}
+
+	.header-row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-end;
+		justify-content: space-between;
+		gap: 0.65rem 1.5rem;
+	}
+
+	.header-copy {
+		min-width: 0;
+		flex: 1 1 24rem;
+	}
+
+	.header-meta {
+		flex-shrink: 0;
 	}
 
 	.page-header.is-home .lead {

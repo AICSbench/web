@@ -97,6 +97,7 @@
 		passed: number;
 		trials: number;
 		meanSeconds: number | null;
+		stdevSeconds: number | null;
 		meanTokens: number | null;
 		meanCostUsd: number | null;
 		lowConfidence: boolean;
@@ -113,6 +114,7 @@
 				passed: h.passed,
 				trials: h.trials,
 				meanSeconds: h.meanSeconds,
+				stdevSeconds: h.stdevSeconds,
 				meanTokens: h.meanTokens,
 				meanCostUsd: h.meanCostUsd,
 				lowConfidence: h.trials < 3
@@ -128,6 +130,7 @@
 				passed: s.passed,
 				trials: s.trials,
 				meanSeconds: s.meanSeconds,
+				stdevSeconds: s.stdevSeconds,
 				meanTokens: s.meanTokens,
 				meanCostUsd: s.meanCostUsd,
 				lowConfidence: s.trials < 3
@@ -147,6 +150,7 @@
 			passed: a.passed,
 			trials: a.trials,
 			meanSeconds: a.meanSeconds,
+			stdevSeconds: a.stdevSeconds,
 			meanTokens: a.meanTokens,
 			meanCostUsd: a.meanCostUsd,
 			lowConfidence: a.trials < 3
@@ -208,6 +212,22 @@
 </script>
 
 <PageView {data} collapseVerified={hasVerified} collapseLabel="Leaderboard per task">
+	{#snippet headerMeta()}
+		{#if data.siteStats && (data.siteStats.totalTrials > 0 || data.siteStats.models > 0)}
+			<div class="inline-stats" aria-label="Benchmark overview">
+				<span>
+					<strong>{data.siteStats.verifiedTrials.toLocaleString('en-US')}</strong> verified
+				</span>
+				<span>·</span>
+				<span><strong>{data.siteStats.tasks.toLocaleString('en-US')}</strong> tasks</span>
+				<span>·</span>
+				<span><strong>{data.siteStats.runs.toLocaleString('en-US')}</strong> runs</span>
+				<span>·</span>
+				<span><strong>{data.siteStats.models.toLocaleString('en-US')}</strong> models</span>
+			</div>
+		{/if}
+	{/snippet}
+
 	{#if hasHighlights}
 		<section class="highlights" aria-label="Benchmark highlights">
 			{#if data.highlights.topAgent}
@@ -313,43 +333,27 @@
 			</button>
 		</div>
 
-		<div class="tier-controls">
-			<div class="lens-bar" role="tablist" aria-label="Result pool">
-				<button
-					type="button"
-					role="tab"
-					class="lens-btn"
-					class:active={activeTier === 'verified'}
-					aria-selected={activeTier === 'verified'}
-					onclick={() => selectTier('verified')}
-				>
-					Verified
-				</button>
-				<button
-					type="button"
-					role="tab"
-					class="lens-btn"
-					class:active={activeTier === 'community'}
-					aria-selected={activeTier === 'community'}
-					onclick={() => selectTier('community')}
-				>
-					Community
-				</button>
-			</div>
-
-			{#if data.siteStats && (data.siteStats.totalTrials > 0 || data.siteStats.models > 0)}
-				<div class="inline-stats" aria-label="Benchmark overview">
-					<span>
-						<strong>{data.siteStats.verifiedTrials.toLocaleString('en-US')}</strong> verified
-					</span>
-					<span>·</span>
-					<span><strong>{data.siteStats.tasks.toLocaleString('en-US')}</strong> tasks</span>
-					<span>·</span>
-					<span><strong>{data.siteStats.runs.toLocaleString('en-US')}</strong> runs</span>
-					<span>·</span>
-					<span><strong>{data.siteStats.models.toLocaleString('en-US')}</strong> models</span>
-				</div>
-			{/if}
+		<div class="lens-bar" role="tablist" aria-label="Result pool">
+			<button
+				type="button"
+				role="tab"
+				class="lens-btn"
+				class:active={activeTier === 'verified'}
+				aria-selected={activeTier === 'verified'}
+				onclick={() => selectTier('verified')}
+			>
+				Verified
+			</button>
+			<button
+				type="button"
+				role="tab"
+				class="lens-btn"
+				class:active={activeTier === 'community'}
+				aria-selected={activeTier === 'community'}
+				onclick={() => selectTier('community')}
+			>
+				Community
+			</button>
 		</div>
 	</div>
 
@@ -482,6 +486,9 @@
 								</td>
 								<td class="num" class:best-metric={isFastest}>
 									<Metric value={row.meanSeconds} format={duration} />
+									{#if row.stdevSeconds !== null}
+										<span class="sd-sub">± {duration(row.stdevSeconds)}</span>
+									{/if}
 								</td>
 								<td class="num" class:best-metric={isLowestTok}>
 									<Metric value={row.meanTokens} format={formatTokens} />
@@ -659,18 +666,18 @@
 		box-shadow: var(--shadow-sm);
 	}
 
-	.tier-controls {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.65rem 1rem;
-	}
-
 	.board-title-row {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 0.5rem;
+	}
+
+	.sd-sub {
+		display: block;
+		color: var(--muted);
+		font-size: 0.78em;
+		font-weight: 400;
 	}
 
 	.inline-stats {
