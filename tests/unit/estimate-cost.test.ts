@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { compactTokens } from '#lib/format.ts';
 import { estimateTrialCostUsd } from '#lib/server/directories.ts';
 import type { TrialRow } from '#lib/types/export.ts';
 
@@ -95,5 +96,13 @@ describe('estimateTrialCostUsd', () => {
 		expect(estimateTrialCostUsd(trial({ input_tokens: null }))).toBeNull();
 		expect(estimateTrialCostUsd(trial({ cached_input_tokens: 200_000 }))).toBeNull();
 		expect(estimateTrialCostUsd(trial({ output_tokens: -1 }))).toBeNull();
+	});
+});
+
+describe('compactTokens', () => {
+	it('formats millions, thousands, and small counts', () => {
+		expect(compactTokens(2_500_000)).toBe('2.5M');
+		expect(compactTokens(12_400)).toBe('12.4k');
+		expect(compactTokens(850)).toBe('850');
 	});
 });

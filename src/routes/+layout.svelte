@@ -3,15 +3,24 @@
 	import { page } from '$app/state';
 	import favicon from '#lib/assets/favicon.svg';
 	import Link from '#lib/components/Link.svelte';
-	import { duration, estimatedUsd, percent, usdPerMillion } from '#lib/format.ts';
+	import { compactTokens, duration, estimatedUsd, percent, usdPerMillion } from '#lib/format.ts';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
 
 	const menu = $derived(data.navMenu);
+	let dropdownDismissed = $state(false);
 
-	const formatTokens = (n: number) =>
-		n >= 1000 ? `${(n / 1000).toFixed(1)}k` : Math.round(n).toLocaleString('en-US');
+	function handleWindowKeydown(event: KeyboardEvent) {
+		if (event.key !== 'Escape') return;
+		dropdownDismissed = true;
+		if (
+			document.activeElement instanceof HTMLElement &&
+			document.activeElement.closest('.nav-dropdown')
+		) {
+			document.activeElement.blur();
+		}
+	}
 
 	function isActive(target: string): boolean {
 		const routeId = page.route.id;
@@ -20,6 +29,8 @@
 		return routeId === prefix || routeId.startsWith(`${prefix}/`);
 	}
 </script>
+
+<svelte:window onkeydown={handleWindowKeydown} />
 
 <svelte:head>
 	<link rel="icon" href={favicon} type="image/svg+xml" />
@@ -48,7 +59,12 @@
 			</Link>
 		</span>
 
-		<div class="nav-links">
+		<div
+			class="nav-links"
+			class:dropdown-dismissed={dropdownDismissed}
+			onpointerleave={() => (dropdownDismissed = false)}
+			onfocusin={() => (dropdownDismissed = false)}
+		>
 			<span class="nav-item" class:active={isActive('/leaderboard/')}>
 				<Link path="/leaderboard/" aria-current={isActive('/leaderboard/') ? 'page' : undefined}>
 					Leaderboard
@@ -108,7 +124,7 @@
 											<span class="dd-main">
 												<span class="dd-title">{item.name}</span>
 												<span class="dd-sub">
-													{#if item.meanTokens !== null}{formatTokens(item.meanTokens)} tok{/if}{#if item.meanTokens !== null && item.estimatedCostUsd !== null}
+													{#if item.meanTokens !== null}{compactTokens(item.meanTokens)} tok{/if}{#if item.meanTokens !== null && item.estimatedCostUsd !== null}
 														·
 													{/if}{#if item.estimatedCostUsd !== null}{estimatedUsd(
 															item.estimatedCostUsd
@@ -329,8 +345,8 @@
 		z-index: 60;
 	}
 
-	.nav-dropdown:hover > .dropdown-panel,
-	.nav-dropdown:focus-within > .dropdown-panel {
+	.nav-links:not(.dropdown-dismissed) .nav-dropdown:hover > .dropdown-panel,
+	.nav-links:not(.dropdown-dismissed) .nav-dropdown:focus-within > .dropdown-panel {
 		opacity: 1;
 		visibility: visible;
 		pointer-events: auto;

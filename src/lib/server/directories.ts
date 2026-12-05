@@ -179,6 +179,28 @@ export function estimateTrialCostUsd(row: TrialRow): number | null {
 	return ((totalInput - cached) * inputRate + cached * cachedRate + output * outputRate) / 1e6;
 }
 
+function summarizeTrialMetrics(rows: readonly TrialRow[]) {
+	const passedRows = rows.filter((row) => row.status === 'passed');
+	const timed = passedRows
+		.filter((row) => !row.rate_limited && row.agent_seconds !== null)
+		.map((row) => row.agent_seconds as number);
+	const tokenSamples = rows
+		.filter((row) => row.total_tokens !== null && row.total_tokens !== undefined)
+		.map((row) => row.total_tokens as number);
+	const costSamples = rows
+		.map((row) => estimateTrialCostUsd(row))
+		.filter((cost): cost is number => cost !== null);
+	return {
+		trials: rows.length,
+		passed: passedRows.length,
+		passRate: rows.length > 0 ? passedRows.length / rows.length : 0,
+		meanSeconds: mean(timed),
+		stdevSeconds: stdev(timed),
+		meanTokens: mean(tokenSamples),
+		estimatedCostUsd: mean(costSamples)
+	};
+}
+
 function summarizeHarnesses(trials: readonly TrialRow[], pages: readonly Page[]): HarnessSummary[] {
 	const byHarness = new Map<string, TrialRow[]>();
 	for (const row of trials) {
@@ -189,16 +211,6 @@ function summarizeHarnesses(trials: readonly TrialRow[], pages: readonly Page[])
 	const harnessPages = pages.filter((page) => page.kind === 'harness');
 	return [...byHarness.entries()]
 		.map(([name, rows]) => {
-			const passedRows = rows.filter((row) => row.status === 'passed');
-			const timed = passedRows
-				.filter((row) => !row.rate_limited && row.agent_seconds !== null)
-				.map((row) => row.agent_seconds as number);
-			const tokenSamples = rows
-				.filter((row) => row.total_tokens !== null && row.total_tokens !== undefined)
-				.map((row) => row.total_tokens as number);
-			const costSamples = rows
-				.map((row) => estimateTrialCostUsd(row))
-				.filter((cost): cost is number => cost !== null);
 			const tasks = harnessPages
 				.filter((page) => page.params.harness === name && page.params.task)
 				.map((page) => ({ task: page.params.task!, path: page.path }))
@@ -206,13 +218,7 @@ function summarizeHarnesses(trials: readonly TrialRow[], pages: readonly Page[])
 			const models = [...new Set(rows.map((row) => row.model))].sort();
 			return {
 				name,
-				trials: rows.length,
-				passed: passedRows.length,
-				passRate: rows.length > 0 ? passedRows.length / rows.length : 0,
-				meanSeconds: mean(timed),
-				stdevSeconds: stdev(timed),
-				meanTokens: mean(tokenSamples),
-				estimatedCostUsd: mean(costSamples),
+				...summarizeTrialMetrics(rows),
 				models,
 				tasks,
 				primaryPath: tasks[0]?.path ?? '/harnesses/'
@@ -240,16 +246,6 @@ function summarizeStacks(trials: readonly TrialRow[], pages: readonly Page[]): S
 	const stackPages = pages.filter((page) => page.kind === 'stack');
 	return [...byStack.entries()]
 		.map(([name, rows]) => {
-			const passedRows = rows.filter((row) => row.status === 'passed');
-			const timed = passedRows
-				.filter((row) => !row.rate_limited && row.agent_seconds !== null)
-				.map((row) => row.agent_seconds as number);
-			const tokenSamples = rows
-				.filter((row) => row.total_tokens !== null && row.total_tokens !== undefined)
-				.map((row) => row.total_tokens as number);
-			const costSamples = rows
-				.map((row) => estimateTrialCostUsd(row))
-				.filter((cost): cost is number => cost !== null);
 			const tasks = stackPages
 				.filter((page) => page.params.stack === name && page.params.task)
 				.map((page) => ({ task: page.params.task!, path: page.path }))
@@ -259,13 +255,7 @@ function summarizeStacks(trials: readonly TrialRow[], pages: readonly Page[]): S
 				name,
 				language: first?.language ?? '',
 				framework: first?.framework ?? '',
-				trials: rows.length,
-				passed: passedRows.length,
-				passRate: rows.length > 0 ? passedRows.length / rows.length : 0,
-				meanSeconds: mean(timed),
-				stdevSeconds: stdev(timed),
-				meanTokens: mean(tokenSamples),
-				estimatedCostUsd: mean(costSamples),
+				...summarizeTrialMetrics(rows),
 				tasks,
 				primaryPath: tasks[0]?.path ?? '/stacks/'
 			};
@@ -292,16 +282,6 @@ function summarizeAgents(trials: readonly TrialRow[]): AgentSummary[] {
 	}
 	return [...byAgent.entries()]
 		.map(([key, rows]) => {
-			const passedRows = rows.filter((row) => row.status === 'passed');
-			const timed = passedRows
-				.filter((row) => !row.rate_limited && row.agent_seconds !== null)
-				.map((row) => row.agent_seconds as number);
-			const tokenSamples = rows
-				.filter((row) => row.total_tokens !== null && row.total_tokens !== undefined)
-				.map((row) => row.total_tokens as number);
-			const costSamples = rows
-				.map((row) => estimateTrialCostUsd(row))
-				.filter((cost): cost is number => cost !== null);
 			const providers = new Set(rows.map((row) => row.provider).filter(Boolean));
 			const first = rows[0];
 			const profile = first ? modelForTrialId(first.model) : null;
@@ -311,13 +291,7 @@ function summarizeAgents(trials: readonly TrialRow[]): AgentSummary[] {
 				model: first?.model ?? '',
 				provider: providers.size === 1 ? ([...providers][0] ?? null) : null,
 				profileSlug: profile?.slug ?? null,
-				trials: rows.length,
-				passed: passedRows.length,
-				passRate: rows.length > 0 ? passedRows.length / rows.length : 0,
-				meanSeconds: mean(timed),
-				stdevSeconds: stdev(timed),
-				meanTokens: mean(tokenSamples),
-				estimatedCostUsd: mean(costSamples),
+				...summarizeTrialMetrics(rows),
 				stacks: new Set(rows.map((row) => row.stack)).size
 			};
 		})
@@ -338,12 +312,13 @@ function buildBoardPool(
 	const taskIds = [...new Set(trials.map((trial) => trial.task))].sort();
 	const tasks: HomeBoardSlice[] = taskIds.map((taskId) => {
 		const taskTrials = trials.filter((trial) => trial.task === taskId);
+		const taskPages = pages.filter((page) => page.params.task === taskId);
 		return {
 			id: taskId,
 			label: taskNameOf(taskId),
 			agents: summarizeAgents(taskTrials),
-			harnesses: summarizeHarnesses(taskTrials, pages),
-			stacks: summarizeStacks(taskTrials, pages)
+			harnesses: summarizeHarnesses(taskTrials, taskPages),
+			stacks: summarizeStacks(taskTrials, taskPages)
 		};
 	});
 	return {
@@ -408,21 +383,14 @@ export function navMenuData(): NavDropdownData {
 	return { models, harnesses, stacks };
 }
 
-export function homeHighlights(homePage: Page): HomeHighlights {
+export function homeHighlights(): HomeHighlights {
 	const site = loadExport();
 	const verifiedTrials = site.trials.filter((trial) => trial.verified);
+	const agents = summarizeAgents(verifiedTrials);
 	const harnesses = summarizeHarnesses(verifiedTrials, site.pages);
 	const stacks = summarizeStacks(verifiedTrials, site.pages);
 
-	const agentRows = homePage.sections
-		.filter((section) => section.verified_only && section.by === 'harness_model')
-		.flatMap((section) => section.rows);
-
-	const bestAgent =
-		agentRows.slice().sort((a, b) => {
-			if (b.success_rate !== a.success_rate) return b.success_rate - a.success_rate;
-			return (a.mean_seconds ?? Infinity) - (b.mean_seconds ?? Infinity);
-		})[0] ?? null;
+	const bestAgent = agents.find((entry) => entry.passed > 0) ?? null;
 
 	const efficientHarness =
 		harnesses
@@ -435,28 +403,29 @@ export function homeHighlights(homePage: Page): HomeHighlights {
 				const bCost = b.estimatedCostUsd ?? Infinity;
 				if (aCost !== bCost) return aCost - bCost;
 				return (a.meanSeconds ?? Infinity) - (b.meanSeconds ?? Infinity);
-			})[0] ??
-		harnesses[0] ??
-		null;
+			})[0] ?? null;
 
+	const passingStacks = stacks.filter((entry) => entry.passed > 0);
+	const reliableStacks = passingStacks.filter((entry) => entry.passRate >= 0.5);
+	const stackPool = reliableStacks.length > 0 ? reliableStacks : passingStacks;
 	const fastestStack =
-		stacks
-			.filter((entry) => entry.passed > 0)
-			.sort((a, b) => {
-				const aSec = a.meanSeconds ?? Infinity;
-				const bSec = b.meanSeconds ?? Infinity;
-				if (aSec !== bSec) return aSec - bSec;
-				return (a.meanTokens ?? Infinity) - (b.meanTokens ?? Infinity);
-			})[0] ??
-		stacks[0] ??
-		null;
+		stackPool.slice().sort((a, b) => {
+			if (reliableStacks.length === 0 && b.passRate !== a.passRate) {
+				return b.passRate - a.passRate;
+			}
+			const aSec = a.meanSeconds ?? Infinity;
+			const bSec = b.meanSeconds ?? Infinity;
+			if (aSec !== bSec) return aSec - bSec;
+			if (b.passRate !== a.passRate) return b.passRate - a.passRate;
+			return (a.meanTokens ?? Infinity) - (b.meanTokens ?? Infinity);
+		})[0] ?? null;
 
 	return {
 		topAgent: bestAgent
 			? {
-					label: bestAgent.value,
-					passRate: bestAgent.success_rate,
-					meanSeconds: bestAgent.mean_seconds,
+					label: bestAgent.key,
+					passRate: bestAgent.passRate,
+					meanSeconds: bestAgent.meanSeconds,
 					trials: bestAgent.trials,
 					passed: bestAgent.passed
 				}
@@ -484,12 +453,41 @@ export function homeHighlights(homePage: Page): HomeHighlights {
 	};
 }
 
+function directoryJsonLd(options: {
+	title: string;
+	description: string;
+	url: string;
+	dateModified: string;
+	breadcrumbs: readonly Crumb[];
+	items: readonly { name: string; primaryPath: string }[];
+}) {
+	return {
+		'@context': 'https://schema.org',
+		'@type': 'CollectionPage',
+		name: options.title,
+		description: options.description,
+		url: options.url,
+		inLanguage: 'en',
+		dateModified: options.dateModified,
+		isPartOf: { '@type': 'WebSite', name: 'AICSbench', url: absolute('/') },
+		breadcrumb: breadcrumbJsonLd(options.breadcrumbs, options.url),
+		mainEntity: {
+			'@type': 'ItemList',
+			numberOfItems: options.items.length,
+			itemListElement: options.items.map((entry, index) => ({
+				'@type': 'ListItem',
+				position: index + 1,
+				name: entry.name,
+				url: absolute(entry.primaryPath)
+			}))
+		}
+	};
+}
+
 export function harnessDirectoryData() {
 	const site = loadExport();
 	const verifiedTrials = site.trials.filter((trial) => trial.verified);
-	const path = '/harnesses/';
-	const url = absolute(path);
-	const siteUrl = absolute('/');
+	const url = absolute('/harnesses/');
 	const title = 'AI Coding Harnesses: Efficiency, Cost & Speed';
 	const description =
 		'Compare CLI coding harnesses (Claude Code, Codex, OpenCode) by verified pass rate, mean token usage, API cost, and execution time.';
@@ -502,36 +500,21 @@ export function harnessDirectoryData() {
 		breadcrumbs,
 		title,
 		description,
-		jsonLd: {
-			'@context': 'https://schema.org',
-			'@type': 'CollectionPage',
-			name: title,
+		jsonLd: directoryJsonLd({
+			title,
 			description,
 			url,
-			inLanguage: 'en',
 			dateModified: site.info.built_at,
-			isPartOf: { '@type': 'WebSite', name: 'AICSbench', url: siteUrl },
-			breadcrumb: breadcrumbJsonLd(breadcrumbs, url),
-			mainEntity: {
-				'@type': 'ItemList',
-				numberOfItems: harnesses.length,
-				itemListElement: harnesses.map((entry, index) => ({
-					'@type': 'ListItem',
-					position: index + 1,
-					name: entry.name,
-					url: absolute(entry.primaryPath)
-				}))
-			}
-		}
+			breadcrumbs,
+			items: harnesses
+		})
 	};
 }
 
 export function stackDirectoryData() {
 	const site = loadExport();
 	const verifiedTrials = site.trials.filter((trial) => trial.verified);
-	const path = '/stacks/';
-	const url = absolute(path);
-	const siteUrl = absolute('/');
+	const url = absolute('/stacks/');
 	const title = 'Programming Stacks: AI Coding Speed & Efficiency';
 	const description =
 		'Compare programming languages and frameworks by how fast and token-efficiently AI coding agents pass verified acceptance suites.';
@@ -544,26 +527,13 @@ export function stackDirectoryData() {
 		breadcrumbs,
 		title,
 		description,
-		jsonLd: {
-			'@context': 'https://schema.org',
-			'@type': 'CollectionPage',
-			name: title,
+		jsonLd: directoryJsonLd({
+			title,
 			description,
 			url,
-			inLanguage: 'en',
 			dateModified: site.info.built_at,
-			isPartOf: { '@type': 'WebSite', name: 'AICSbench', url: siteUrl },
-			breadcrumb: breadcrumbJsonLd(breadcrumbs, url),
-			mainEntity: {
-				'@type': 'ItemList',
-				numberOfItems: stacks.length,
-				itemListElement: stacks.map((entry, index) => ({
-					'@type': 'ListItem',
-					position: index + 1,
-					name: entry.name,
-					url: absolute(entry.primaryPath)
-				}))
-			}
-		}
+			breadcrumbs,
+			items: stacks
+		})
 	};
 }

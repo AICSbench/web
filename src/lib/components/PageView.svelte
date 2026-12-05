@@ -136,14 +136,13 @@
 
 {#snippet verifiedContent()}
 	{#if showTabs}
-		<div class="section-tabs" role="tablist" aria-label="Benchmark slices">
+		<div class="section-tabs" role="group" aria-label="Benchmark slices">
 			{#each tabLabels as label, index (index)}
 				<button
 					type="button"
-					role="tab"
 					class="pill-btn"
 					class:active={activeTab === index}
-					aria-selected={activeTab === index}
+					aria-pressed={activeTab === index}
 					onclick={() => (activeTab = index)}
 				>
 					{label}
@@ -151,10 +150,9 @@
 			{/each}
 			<button
 				type="button"
-				role="tab"
 				class="pill-btn"
 				class:active={activeTab === 'all'}
-				aria-selected={activeTab === 'all'}
+				aria-pressed={activeTab === 'all'}
 				onclick={() => (activeTab = 'all')}
 			>
 				All ({verified.length})

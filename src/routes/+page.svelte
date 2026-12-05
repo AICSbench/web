@@ -2,13 +2,17 @@
 	import Link from '#lib/components/Link.svelte';
 	import Metric from '#lib/components/Metric.svelte';
 	import PageView from '#lib/components/PageView.svelte';
-	import { day, duration, estimatedUsd, percent, providerLabel } from '#lib/format.ts';
+	import {
+		compactTokens,
+		day,
+		duration,
+		estimatedUsd,
+		percent,
+		providerLabel
+	} from '#lib/format.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
-
-	const formatTokens = (n: number) =>
-		n >= 1000 ? `${(n / 1000).toFixed(1)}k` : Math.round(n).toLocaleString('en-US');
 
 	type Lens = 'agents' | 'harnesses' | 'stacks';
 	type Tier = 'verified' | 'community';
@@ -26,7 +30,7 @@
 
 	let activeLens = $state<Lens | null>(null);
 	const lens = $derived<Lens>(activeLens ?? defaultLens);
-	let activeTask = $state<string>('all');
+	let activeTask = $state<string | null>(null);
 
 	let query = $state('');
 	let sortKey = $state<SortKey>('meanSeconds');
@@ -34,17 +38,17 @@
 
 	function selectTier(next: Tier) {
 		activeTier = next;
-		activeTask = 'all';
+		activeTask = null;
 		query = '';
 	}
 
 	const activeSlice = $derived.by(() => {
-		if (activeTask === 'all') return activePool;
+		if (activeTask === null) return activePool;
 		return activePool.tasks.find((task) => task.id === activeTask) ?? activePool;
 	});
 
 	const activeTaskLabel = $derived(
-		activeTask === 'all'
+		activeTask === null
 			? null
 			: (activePool.tasks.find((task) => task.id === activeTask)?.label ?? activeTask)
 	);
@@ -59,6 +63,12 @@
 			sortKey = 'meanSeconds';
 			sortAsc = true;
 		}
+	}
+
+	function selectHighlight(next: Lens) {
+		activeTier = 'verified';
+		activeTask = null;
+		selectLens(next);
 	}
 
 	function toggleSort(key: SortKey) {
@@ -214,7 +224,7 @@
 <PageView {data} collapseVerified={hasVerified} collapseLabel="Leaderboard per task">
 	{#snippet headerMeta()}
 		{#if data.siteStats && (data.siteStats.totalTrials > 0 || data.siteStats.models > 0)}
-			<div class="inline-stats" aria-label="Benchmark overview">
+			<div class="inline-stats" role="group" aria-label="Benchmark overview">
 				<span>
 					<strong>{data.siteStats.verifiedTrials.toLocaleString('en-US')}</strong> verified
 				</span>
@@ -235,8 +245,8 @@
 				<button
 					type="button"
 					class="highlight-card"
-					class:selected={lens === 'agents'}
-					onclick={() => selectLens('agents')}
+					class:selected={activeTier === 'verified' && lens === 'agents'}
+					onclick={() => selectHighlight('agents')}
 				>
 					<div class="hl-head">
 						<span class="hl-label">Top Model / Agent</span>
@@ -256,8 +266,8 @@
 				<button
 					type="button"
 					class="highlight-card"
-					class:selected={lens === 'harnesses'}
-					onclick={() => selectLens('harnesses')}
+					class:selected={activeTier === 'verified' && lens === 'harnesses'}
+					onclick={() => selectHighlight('harnesses')}
 				>
 					<div class="hl-head">
 						<span class="hl-label">Most Efficient Harness</span>
@@ -265,7 +275,7 @@
 					</div>
 					<div class="hl-title">{h.name}</div>
 					<div class="hl-meta">
-						{#if h.meanTokens !== null}{formatTokens(h.meanTokens)} tok{/if}{#if h.meanTokens !== null && h.estimatedCostUsd !== null}
+						{#if h.meanTokens !== null}{compactTokens(h.meanTokens)} tok{/if}{#if h.meanTokens !== null && h.estimatedCostUsd !== null}
 							·
 						{/if}{#if h.estimatedCostUsd !== null}{estimatedUsd(
 								h.estimatedCostUsd
@@ -281,8 +291,8 @@
 				<button
 					type="button"
 					class="highlight-card"
-					class:selected={lens === 'stacks'}
-					onclick={() => selectLens('stacks')}
+					class:selected={activeTier === 'verified' && lens === 'stacks'}
+					onclick={() => selectHighlight('stacks')}
 				>
 					<div class="hl-head">
 						<span class="hl-label">Fastest Stack</span>
@@ -292,7 +302,7 @@
 					<div class="hl-meta">
 						{s.language}{#if s.meanSeconds !== null}
 							· {duration(s.meanSeconds)} avg{/if}{#if s.meanTokens !== null}
-							· {formatTokens(s.meanTokens)} tok{/if}
+							· {compactTokens(s.meanTokens)} tok{/if}
 					</div>
 				</button>
 			{/if}
@@ -300,56 +310,51 @@
 	{/if}
 
 	<div class="summary-bar">
-		<div class="lens-bar" role="tablist" aria-label="Comparison view">
+		<div class="lens-bar" role="group" aria-label="Comparison view">
 			<button
 				type="button"
-				role="tab"
 				class="lens-btn"
 				class:active={lens === 'agents'}
-				aria-selected={lens === 'agents'}
+				aria-pressed={lens === 'agents'}
 				onclick={() => selectLens('agents')}
 			>
 				Top Models / Agents ({activeSlice.agents.length})
 			</button>
 			<button
 				type="button"
-				role="tab"
 				class="lens-btn"
 				class:active={lens === 'harnesses'}
-				aria-selected={lens === 'harnesses'}
+				aria-pressed={lens === 'harnesses'}
 				onclick={() => selectLens('harnesses')}
 			>
 				Top Harnesses ({activeSlice.harnesses.length})
 			</button>
 			<button
 				type="button"
-				role="tab"
 				class="lens-btn"
 				class:active={lens === 'stacks'}
-				aria-selected={lens === 'stacks'}
+				aria-pressed={lens === 'stacks'}
 				onclick={() => selectLens('stacks')}
 			>
 				Top Stacks ({activeSlice.stacks.length})
 			</button>
 		</div>
 
-		<div class="lens-bar" role="tablist" aria-label="Result pool">
+		<div class="lens-bar" role="group" aria-label="Result pool">
 			<button
 				type="button"
-				role="tab"
 				class="lens-btn"
 				class:active={activeTier === 'verified'}
-				aria-selected={activeTier === 'verified'}
+				aria-pressed={activeTier === 'verified'}
 				onclick={() => selectTier('verified')}
 			>
 				Verified
 			</button>
 			<button
 				type="button"
-				role="tab"
 				class="lens-btn"
 				class:active={activeTier === 'community'}
-				aria-selected={activeTier === 'community'}
+				aria-pressed={activeTier === 'community'}
 				onclick={() => selectTier('community')}
 			>
 				Community
@@ -362,8 +367,9 @@
 			<button
 				type="button"
 				class="pill-btn"
-				class:active={activeTask === 'all'}
-				onclick={() => (activeTask = 'all')}
+				class:active={activeTask === null}
+				aria-pressed={activeTask === null}
+				onclick={() => (activeTask = null)}
 			>
 				All tasks
 			</button>
@@ -372,6 +378,7 @@
 					type="button"
 					class="pill-btn"
 					class:active={activeTask === task.id}
+					aria-pressed={activeTask === task.id}
 					onclick={() => (activeTask = task.id)}
 				>
 					{task.label}
@@ -496,7 +503,7 @@
 									{/if}
 								</td>
 								<td class="num" class:best-metric={isLowestTok}>
-									<Metric value={row.meanTokens} format={formatTokens} />
+									<Metric value={row.meanTokens} format={compactTokens} />
 								</td>
 								<td class="num">
 									<Metric value={row.estimatedCostUsd} format={estimatedUsd} />

@@ -713,6 +713,30 @@ ul.inline {
 	margin: 0 0 0.85rem;
 }
 
+.mobile-sort {
+	display: none;
+}
+
+@media (max-width: 760px) {
+	.mobile-sort {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		font-size: 0.82rem;
+		color: var(--muted);
+	}
+
+	.mobile-sort select {
+		font: inherit;
+		font-size: 0.82rem;
+		padding: 0.35rem 0.6rem;
+		border-radius: var(--radius-sm);
+		border: 1px solid var(--border-strong);
+		background: var(--surface-card);
+		color: var(--text);
+	}
+}
+
 .filter-pills {
 	display: flex;
 	flex-wrap: wrap;

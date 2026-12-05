@@ -3,7 +3,7 @@
 	import Link from '#lib/components/Link.svelte';
 	import Metric from '#lib/components/Metric.svelte';
 	import SeoHead from '#lib/components/SeoHead.svelte';
-	import { duration, estimatedUsd, percent } from '#lib/format.ts';
+	import { compactTokens, duration, estimatedUsd, percent } from '#lib/format.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -14,9 +14,6 @@
 		'meanSeconds'
 	);
 	let sortAsc = $state(true);
-
-	const formatTokens = (n: number) =>
-		n >= 1000 ? `${(n / 1000).toFixed(1)}k` : Math.round(n).toLocaleString('en-US');
 
 	const languages = $derived([
 		'All',
@@ -29,6 +26,12 @@
 			sortKey = key;
 			sortAsc = key !== 'passRate' && key !== 'trials';
 		}
+	}
+
+	function handleMobileSort(value: string) {
+		const key = value as typeof sortKey;
+		sortKey = key;
+		sortAsc = key !== 'passRate' && key !== 'trials';
 	}
 
 	const filtered = $derived.by(() => {
@@ -82,12 +85,26 @@
 					type="button"
 					class="pill-btn"
 					class:active={activeLanguage === lang}
+					aria-pressed={activeLanguage === lang}
 					onclick={() => (activeLanguage = lang)}
 				>
 					{lang}
 				</button>
 			{/each}
 		</div>
+		<label class="mobile-sort">
+			<span>Sort</span>
+			<select
+				aria-label="Sort stacks"
+				value={sortKey}
+				onchange={(event) => handleMobileSort(event.currentTarget.value)}
+			>
+				<option value="meanSeconds">Mean agent time</option>
+				<option value="passRate">Pass rate</option>
+				<option value="meanTokens">Mean tokens</option>
+				<option value="estimatedCostUsd">Est. API cost</option>
+			</select>
+		</label>
 		<input
 			type="search"
 			class="search-input"
@@ -162,7 +179,7 @@
 								<Metric value={entry.meanSeconds} format={duration} />
 							</td>
 							<td class="num" data-label="Mean tokens">
-								<Metric value={entry.meanTokens} format={formatTokens} />
+								<Metric value={entry.meanTokens} format={compactTokens} />
 							</td>
 							<td class="num" data-label="Est. API cost">
 								<Metric value={entry.estimatedCostUsd} format={estimatedUsd} />

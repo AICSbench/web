@@ -43,7 +43,14 @@
 		const list = section.rows.filter((row) => {
 			if (!q) return true;
 			const prov = providers[row.value] ?? '';
-			return row.value.toLowerCase().includes(q) || prov.toLowerCase().includes(q);
+			const shownProv = prov ? providerLabel(prov) : '';
+			const shownValue = section.by === 'provider' ? providerLabel(row.value) : row.value;
+			return (
+				row.value.toLowerCase().includes(q) ||
+				shownValue.toLowerCase().includes(q) ||
+				prov.toLowerCase().includes(q) ||
+				shownProv.toLowerCase().includes(q)
+			);
 		});
 		if (sortKey === 'default') return list;
 		const key = sortKey;
@@ -72,15 +79,17 @@
 	{:else if section.rows.length === 0}
 		<p class="unavailable">No results in this section.</p>
 	{:else}
-		{#if section.rows.length > 2}
+		{#if section.rows.length > 2 || sortKey !== 'default'}
 			<div class="board-toolbar">
-				<input
-					type="search"
-					class="search-input"
-					placeholder={`Filter ${label.toLowerCase()}…`}
-					aria-label={`Filter ${section.heading}`}
-					bind:value={query}
-				/>
+				{#if section.rows.length > 2}
+					<input
+						type="search"
+						class="search-input"
+						placeholder={`Filter ${label.toLowerCase()}…`}
+						aria-label={`Filter ${section.heading}`}
+						bind:value={query}
+					/>
+				{/if}
 				{#if sortKey !== 'default'}
 					<button
 						type="button"

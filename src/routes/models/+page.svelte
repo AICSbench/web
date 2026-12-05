@@ -17,11 +17,25 @@
 	const makers = $derived(['All', ...new Set(data.models.map((entry) => entry.model.maker))]);
 
 	function toggleSort(key: Exclude<typeof sortKey, 'default'>) {
-		if (sortKey === key) sortAsc = !sortAsc;
-		else {
+		const initialAsc = key === 'input' || key === 'output';
+		if (sortKey !== key) {
 			sortKey = key;
-			sortAsc = key === 'input' || key === 'output';
+			sortAsc = initialAsc;
+		} else if (sortAsc === initialAsc) {
+			sortAsc = !initialAsc;
+		} else {
+			sortKey = 'default';
 		}
+	}
+
+	function handleMobileSort(value: string) {
+		if (value === 'default') {
+			sortKey = 'default';
+			return;
+		}
+		const key = value as Exclude<typeof sortKey, 'default'>;
+		sortKey = key;
+		sortAsc = key === 'input' || key === 'output';
 	}
 
 	const filtered = $derived.by(() => {
@@ -85,12 +99,27 @@
 				type="button"
 				class="pill-btn"
 				class:active={activeMaker === maker}
+				aria-pressed={activeMaker === maker}
 				onclick={() => (activeMaker = maker)}
 			>
 				{maker}
 			</button>
 		{/each}
 	</div>
+	<label class="mobile-sort">
+		<span>Sort</span>
+		<select
+			aria-label="Sort models"
+			value={sortKey}
+			onchange={(event) => handleMobileSort(event.currentTarget.value)}
+		>
+			<option value="default">Default</option>
+			<option value="passRate">Pass rate</option>
+			<option value="input">Input price</option>
+			<option value="output">Output price</option>
+			<option value="context">Context window</option>
+		</select>
+	</label>
 	<input
 		type="search"
 		class="search-input"

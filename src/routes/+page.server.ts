@@ -6,7 +6,7 @@ export const load: PageServerLoad = () => {
 	const data = pageData('home');
 	return {
 		...data,
-		highlights: homeHighlights(data.page),
+		highlights: homeHighlights(),
 		board: homeBoardData()
 	};
 };
