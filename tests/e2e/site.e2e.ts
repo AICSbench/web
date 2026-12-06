@@ -43,7 +43,7 @@ test.describe('without JavaScript', () => {
 		await page.getByRole('link', { name: 'GPT-6 Luna' }).click();
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText('GPT-6 Luna');
 		await expect(page.getByRole('heading', { name: 'Official specifications' })).toBeVisible();
-		await expect(page.getByRole('heading', { name: 'Official pricing' })).toBeVisible();
+		await expect(page.getByRole('heading', { name: 'API pricing baseline' })).toBeVisible();
 		await expect(page.getByText('18 of 20 verified trials passed')).toBeVisible();
 
 		await page.goto('/models/deepseek-v4.1-flash/');
