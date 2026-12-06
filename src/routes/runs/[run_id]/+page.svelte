@@ -199,8 +199,8 @@
 	<section class="card" aria-labelledby="trials">
 		<h2 id="trials">Trials by stack</h2>
 		<p class="sub">
-			Expand a stack to see its individual trials. Estimates use the model listed in the export; if
-			the harness did not report the served model, the requested model is assumed.
+			Expand a stack to see its individual trials. Estimates use the model recorded in the export,
+			which may reflect the requested model rather than a confirmed served model.
 		</p>
 		{#each groups as group (group.stack)}
 			<details class="stack-group">

@@ -156,7 +156,7 @@
 	</section>
 
 	<section class="card" aria-labelledby="pricing-heading">
-		<h2 id="pricing-heading">Official pricing</h2>
+		<h2 id="pricing-heading">API pricing baseline</h2>
 		<p class="sub">
 			Published prices per 1M tokens, checked {model.pricing.checkedAt}. Headline baseline:
 			<strong>{baseline.label}</strong>.
@@ -165,7 +165,7 @@
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 		<div class="table-scroll" role="region" aria-labelledby="pricing-heading" tabindex="0">
 			<table class="stacked-table">
-				<caption class="visually-hidden"> Official list prices per million tokens </caption>
+				<caption class="visually-hidden">API comparison rates per million tokens</caption>
 				<thead>
 					<tr>
 						<th scope="col">Tier</th>
@@ -215,7 +215,7 @@
 		<p class="unavailable">No verified results yet.</p>
 		<p class="sub">
 			No verified AICSbench trial in the current export uses {model.displayName}. The specifications
-			and official prices above are still available.
+			and comparison rates above are still available.
 		</p>
 	{:else}
 		<p>

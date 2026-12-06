@@ -44,9 +44,9 @@
 			The website estimates API cost from the input, cache-read and output rates in
 			<Link path="/models/">model profiles</Link>, which show each baseline's provider, tier, source
 			and date checked. This answers what the recorded tokens would cost at the listed baseline, not
-			what the trial was billed. The site assumes the requested model if the harness did not report
-			the served model. Trial totals do not reveal per-request context tiers, discounts or
-			surcharges.
+			what the trial was billed. The estimate uses the model recorded in the export, which may
+			reflect the requested model rather than a confirmed served model. Trial totals do not reveal
+			per-request context tiers, discounts or surcharges.
 		</p>
 		<p>
 			Estimates are unavailable when required token counts or an applicable rate are missing, when

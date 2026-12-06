@@ -79,6 +79,13 @@ describe('estimateTrialCostUsd', () => {
 		expect(group.rows[0].estimatedCostUsd).toBeCloseTo(0.112, 10);
 	});
 
+	it('only prices an explicit endpoint when it matches the exported model’s rate source', () => {
+		const direct = { endpoint_host: 'api.openai.com', model: 'gpt-6.1-terra' };
+		expect(estimateTrialCostUsd(trial(direct))).toBeCloseTo(0.112, 10);
+		expect(estimateTrialCostUsd(trial({ ...direct, model: 'z-ai/glm-5.3-flash' }))).toBeNull();
+		expect(estimateTrialCostUsd(trial({ ...direct, model: 'codex-default' }))).toBeNull();
+	});
+
 	it('adds reasoning tokens to output under opencode scheme', () => {
 		// glm-5.3-flash: $0.15/1M input, $0.03/1M cached, $0.50/1M output
 		// uncached = 60k * 0.15 / 1e6 = 0.009

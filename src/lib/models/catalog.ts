@@ -1,13 +1,15 @@
 // The version-controlled model catalog behind /models/. Each entry lists the
 // exact trial IDs that map to it. Nothing is inferred from a provider prefix,
 // a harness default, or a similar-looking variant: an ID not listed here has
-// no profile. Official specifications and maker list prices live here too, so
+// no profile. Published specifications and comparison rates live here too, so
 // a profile never mixes them with AICSbench results or with the OpenRouter
 // rates the CLI uses for its separate cost estimate.
 
 export interface ModelSource {
 	label: string;
 	url: string;
+	/** Explicit trial endpoint covered by this pricing source, if known. */
+	endpointHost?: string;
 }
 
 export interface ModelPricingTier {
@@ -21,7 +23,7 @@ export interface ModelPricingTier {
 }
 
 export interface ModelPricing {
-	/** The date the maker's pricing page was checked (ISO 8601 date). */
+	/** The date the pricing source was checked (ISO 8601 date). */
 	checkedAt: string;
 	tiers: readonly ModelPricingTier[];
 	source: ModelSource;
@@ -57,7 +59,8 @@ export interface ModelEntry {
 
 const OPENAI_PRICING: ModelSource = {
 	label: 'OpenAI API pricing',
-	url: 'https://developers.openai.com/api/docs/pricing'
+	url: 'https://developers.openai.com/api/docs/pricing',
+	endpointHost: 'api.openai.com'
 };
 
 const ZAI_PRICING: ModelSource = {

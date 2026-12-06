@@ -135,7 +135,7 @@
 	<div class="table-scroll" role="region" aria-labelledby="models-heading" tabindex="0">
 		<table class="stacked-table">
 			<caption class="visually-hidden">
-				Supported models with official list prices and verified results
+				Supported models with baseline API prices and verified results
 			</caption>
 			<thead>
 				<tr>

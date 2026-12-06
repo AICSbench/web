@@ -67,7 +67,7 @@ describe('fixture build', () => {
 
 		const luna = html(result.dir, '/models/gpt-6-luna/');
 		expect(luna).toContain('Official specifications');
-		expect(luna).toContain('Official pricing');
+		expect(luna).toContain('API pricing baseline');
 		expect(luna).toContain('1,050,000 tokens');
 		expect(luna).toContain('Text, Image');
 		expect(luna).toContain('$0.10');
@@ -227,7 +227,7 @@ describe('fixture build', () => {
 			'laravel Stack Benchmark on URL Shortener API',
 			'agent runtimes'
 		],
-		['/models/gpt-6-luna/', 'GPT-6 Luna: Specs, Pricing', 'official context window'],
+		['/models/gpt-6-luna/', 'GPT-6 Luna: Specs, Pricing', 'baseline API pricing'],
 		['/runs/run-community-001/', 'Task Management REST API Benchmark', 'community trials']
 	])('describes the contents of %s in prerendered metadata', (path, title, description) => {
 		const doc = html(result.dir, path);

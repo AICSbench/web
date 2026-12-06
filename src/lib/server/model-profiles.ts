@@ -19,7 +19,7 @@ export function modelIndexData() {
 	const siteUrl = absolute('/');
 	const title = 'AI Coding Models: Specs, Pricing & Benchmarks';
 	const description =
-		'Explore AI coding model profiles with official context windows and API list prices. See verified AICSbench results by agent and stack where available.';
+		'Explore AI coding model profiles with published context windows and baseline API prices. See verified AICSbench results by agent and stack where available.';
 	const breadcrumbs: Crumb[] = [{ label: 'Home', path: '/' }, { label: 'Models' }];
 	return {
 		models: MODEL_CATALOG.map((model) => ({
@@ -65,7 +65,7 @@ export function modelProfileData(model: ModelEntry) {
 		site.pages.filter((page) => page.kind === 'run').map((page) => [page.params.run_id, page.path])
 	);
 	const title = `${model.displayName}: Specs, Pricing & Coding Benchmarks`;
-	const description = `Explore ${model.displayName} by ${model.maker}: official context window, API list pricing, and verified AI coding benchmark results where available.`;
+	const description = `Explore ${model.displayName} by ${model.maker}: published context window, baseline API pricing, and verified AI coding benchmark results where available.`;
 	const baseline = baselineTier(model);
 	const breadcrumbs: Crumb[] = [
 		{ label: 'Home', path: '/' },

@@ -126,11 +126,12 @@
 												{#if item.meanTokens !== null}
 													<span class="dd-sub">{compactTokens(item.meanTokens)} tok</span>
 												{/if}
-												{#if item.estimatedCostUsd !== null}
-													<span class="dd-sub">
-														{estimatedUsd(item.estimatedCostUsd)} ({item.pricedTrials}/{item.trials} priced)
-													</span>
-												{/if}
+												<span class="dd-sub">
+													{item.estimatedCostUsd === null
+														? '—'
+														: estimatedUsd(item.estimatedCostUsd)}
+													({item.pricedTrials}/{item.trials} priced)
+												</span>
 											</span>
 											<span class="dd-metric">{percent(item.passRate)}</span>
 										</Link>

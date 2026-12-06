@@ -145,14 +145,14 @@ function stdev(values: number[]): number | null {
 }
 
 /**
- * Estimate a trial's API cost in USD from its token counts and the official
+ * Estimate a trial's API cost in USD from its token counts and the catalog's
  * baseline rate in MODEL_CATALOG. This is a scenario, not a bill; the CLI
  * uses a separate OpenRouter snapshot. Explicit gateways need their own rate.
  */
 export function estimateTrialCostUsd(row: TrialRow): number | null {
-	if (row.endpoint_host) return null;
 	const entry = modelForTrialId(row.model);
 	if (!entry) return null;
+	if (row.endpoint_host && row.endpoint_host !== entry.pricing.source.endpointHost) return null;
 	const tier = baselineTier(entry);
 	const inputRate = tier.inputUsdPerMillion;
 	const outputRate = tier.outputUsdPerMillion;
