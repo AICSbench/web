@@ -41,15 +41,23 @@
 
 		<h2 id="prices-and-estimates">Prices and estimates</h2>
 		<p>
-			<Link path="/models/">Model profiles</Link> show the maker's published list prices for input, cached
-			input and output tokens, with the pricing tier and the date checked. They are not gateway or subscription
-			prices, and they are not AICSbench results.
+			The website estimates API cost from the input, cache-read and output rates in
+			<Link path="/models/">model profiles</Link>, which show each baseline's provider, tier, source
+			and date checked. This answers what the recorded tokens would cost at the listed baseline, not
+			what the trial was billed. The site assumes the requested model if the harness did not report
+			the served model. Trial totals do not reveal per-request context tiers, discounts or
+			surcharges.
 		</p>
 		<p>
-			Reports and exports may show a separate <code>estimated_api_cost_usd</code>. That estimate
+			Estimates are unavailable when required token counts or an applicable rate are missing, when
+			the harness's token accounting is unsupported, or when an explicit gateway has no matching
+			rate. A mean excludes unavailable estimates and shows how many trials were priced.
+		</p>
+		<p>
+			CLI reports and exports may show a separate <code>estimated_api_cost_usd</code>. That estimate
 			uses a dated OpenRouter base-rate snapshot (prompt, completion and cache-read rates) as a
-			fixed comparison baseline; it is not a maker price or a bill. The two values are labelled
-			separately and are never mixed.
+			fixed comparison baseline and can differ from the website. Neither estimate is mixed with
+			reported cost.
 		</p>
 
 		<h2>Comparability</h2>

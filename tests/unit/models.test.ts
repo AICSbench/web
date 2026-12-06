@@ -24,8 +24,10 @@ describe('model catalog', () => {
 	it('has one baseline tier and sources for every entry', () => {
 		expect(MODEL_CATALOG.map((model) => model.slug)).toEqual([
 			'gpt-6-luna',
+			'gpt-6.1-terra',
 			'glm-5.3-flash',
-			'deepseek-v4.1-flash'
+			'deepseek-v4.1-flash',
+			'ling-3.1-flash'
 		]);
 		for (const model of MODEL_CATALOG) {
 			expect(
@@ -80,8 +82,10 @@ describe('model catalog', () => {
 		expect(modelPaths()).toEqual([
 			'/models/',
 			'/models/gpt-6-luna/',
+			'/models/gpt-6.1-terra/',
 			'/models/glm-5.3-flash/',
-			'/models/deepseek-v4.1-flash/'
+			'/models/deepseek-v4.1-flash/',
+			'/models/ling-3.1-flash/'
 		]);
 	});
 });

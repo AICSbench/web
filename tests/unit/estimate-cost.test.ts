@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { compactTokens } from '#lib/format.ts';
 import { estimateTrialCostUsd } from '#lib/server/directories.ts';
+import { groupRunTrials } from '#lib/run-summary.ts';
 import type { TrialRow } from '#lib/types/export.ts';
 
 function trial(overrides: Partial<TrialRow> = {}): TrialRow {
@@ -62,6 +63,20 @@ describe('estimateTrialCostUsd', () => {
 		// cached   = 40k * 0.01 / 1e6 = 0.0004
 		// output   = 10k * 0.50 / 1e6 = 0.005 (openai includes reasoning in output)
 		expect(estimateTrialCostUsd(trial())).toBeCloseTo(0.0114, 10);
+	});
+
+	it('prices native Terra subscription trials but not explicit gateways without a matching rate', () => {
+		const terra = trial({ model: 'gpt-6.1-terra', requested_model: 'gpt-6.1-terra' });
+		const [group] = groupRunTrials([
+			terra,
+			{ ...terra, trial_id: 'gateway', endpoint_host: 'gateway.example' }
+		]);
+		// 60K uncached at $1/M, 40K cached at $0.05/M, 10K output at $5/M.
+		expect(group.trials[0].estimatedCostUsd).toBeCloseTo(0.112, 10);
+		expect(group.trials[0].cost_usd).toBeNull();
+		expect(group.trials[1].estimatedCostUsd).toBeNull();
+		expect(group.rows[0].pricedTrials).toBe(1);
+		expect(group.rows[0].estimatedCostUsd).toBeCloseTo(0.112, 10);
 	});
 
 	it('adds reasoning tokens to output under opencode scheme', () => {

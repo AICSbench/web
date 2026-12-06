@@ -19,6 +19,7 @@ export interface HarnessSummary {
 	stdevSeconds: number | null;
 	meanTokens: number | null;
 	estimatedCostUsd: number | null;
+	pricedTrials: number;
 	models: string[];
 	tasks: { task: string; path: string }[];
 	primaryPath: string;
@@ -35,6 +36,7 @@ export interface StackSummary {
 	stdevSeconds: number | null;
 	meanTokens: number | null;
 	estimatedCostUsd: number | null;
+	pricedTrials: number;
 	tasks: { task: string; path: string }[];
 	primaryPath: string;
 }
@@ -52,6 +54,8 @@ export interface NavDropdownData {
 		passRate: number;
 		meanTokens: number | null;
 		estimatedCostUsd: number | null;
+		pricedTrials: number;
+		trials: number;
 		path: string;
 	}[];
 	stacks: {
@@ -77,6 +81,7 @@ export interface AgentSummary {
 	stdevSeconds: number | null;
 	meanTokens: number | null;
 	estimatedCostUsd: number | null;
+	pricedTrials: number;
 	stacks: number;
 }
 
@@ -112,6 +117,8 @@ export interface HomeHighlights {
 		passRate: number;
 		meanTokens: number | null;
 		estimatedCostUsd: number | null;
+		pricedTrials: number;
+		trials: number;
 		meanSeconds: number | null;
 		path: string;
 	} | null;
@@ -139,11 +146,11 @@ function stdev(values: number[]): number | null {
 
 /**
  * Estimate a trial's API cost in USD from its token counts and the official
- * maker baseline list price in MODEL_CATALOG, matching reporting._estimated_api_cost.
- * Returns null when the model is not in the catalog, the token scheme is
- * unsupported, or any required token count or rate is missing.
+ * baseline rate in MODEL_CATALOG. This is a scenario, not a bill; the CLI
+ * uses a separate OpenRouter snapshot. Explicit gateways need their own rate.
  */
 export function estimateTrialCostUsd(row: TrialRow): number | null {
+	if (row.endpoint_host) return null;
 	const entry = modelForTrialId(row.model);
 	if (!entry) return null;
 	const tier = baselineTier(entry);
@@ -179,6 +186,11 @@ export function estimateTrialCostUsd(row: TrialRow): number | null {
 	return ((totalInput - cached) * inputRate + cached * cachedRate + output * outputRate) / 1e6;
 }
 
+export function summarizeEstimatedCost(costs: readonly (number | null)[]) {
+	const priced = costs.filter((cost): cost is number => cost !== null);
+	return { estimatedCostUsd: mean(priced), pricedTrials: priced.length };
+}
+
 function summarizeTrialMetrics(rows: readonly TrialRow[]) {
 	const passedRows = rows.filter((row) => row.status === 'passed');
 	const timed = passedRows
@@ -187,9 +199,6 @@ function summarizeTrialMetrics(rows: readonly TrialRow[]) {
 	const tokenSamples = rows
 		.filter((row) => row.total_tokens !== null && row.total_tokens !== undefined)
 		.map((row) => row.total_tokens as number);
-	const costSamples = rows
-		.map((row) => estimateTrialCostUsd(row))
-		.filter((cost): cost is number => cost !== null);
 	return {
 		trials: rows.length,
 		passed: passedRows.length,
@@ -197,7 +206,7 @@ function summarizeTrialMetrics(rows: readonly TrialRow[]) {
 		meanSeconds: mean(timed),
 		stdevSeconds: stdev(timed),
 		meanTokens: mean(tokenSamples),
-		estimatedCostUsd: mean(costSamples)
+		...summarizeEstimatedCost(rows.map(estimateTrialCostUsd))
 	};
 }
 
@@ -366,6 +375,8 @@ export function navMenuData(): NavDropdownData {
 			passRate: entry.passRate,
 			meanTokens: entry.meanTokens,
 			estimatedCostUsd: entry.estimatedCostUsd,
+			pricedTrials: entry.pricedTrials,
+			trials: entry.trials,
 			path: entry.primaryPath
 		}));
 
@@ -436,6 +447,8 @@ export function homeHighlights(): HomeHighlights {
 					passRate: efficientHarness.passRate,
 					meanTokens: efficientHarness.meanTokens,
 					estimatedCostUsd: efficientHarness.estimatedCostUsd,
+					pricedTrials: efficientHarness.pricedTrials,
+					trials: efficientHarness.trials,
 					meanSeconds: efficientHarness.meanSeconds,
 					path: efficientHarness.primaryPath
 				}

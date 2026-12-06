@@ -63,7 +63,7 @@ describe('fixture build', () => {
 		expect(index).toContain('GPT-6 Luna');
 		expect(index).toContain('18 / 20 passed');
 		expect(index).toContain('No verified results yet');
-		expect(index).toContain('gateway or subscription prices');
+		expect(index).toContain('comparison rates, not subscription charges');
 
 		const luna = html(result.dir, '/models/gpt-6-luna/');
 		expect(luna).toContain('Official specifications');
@@ -500,7 +500,9 @@ describe('export without submissions', () => {
 		expect(html(result.dir, '/leaderboard/')).toContain('No verified runs yet.');
 		expect(html(result.dir, '/harnesses/')).toContain('No verified harness results yet.');
 		expect(html(result.dir, '/stacks/')).toContain('No verified stack results yet.');
-		expect(html(result.dir, '/models/').match(/No verified results yet/g)).toHaveLength(3);
+		expect(html(result.dir, '/models/').match(/No verified results yet/g)).toHaveLength(
+			modelPaths().length - 1
+		);
 		expect(html(result.dir, '/models/gpt-6-luna/')).toContain('No verified results yet.');
 		expect(readFileSync(join(result.dir, 'sitemap.xml'), 'utf8').match(/<loc>/g)).toHaveLength(
 			4 + modelPaths().length + DIRECTORY_PATHS.length

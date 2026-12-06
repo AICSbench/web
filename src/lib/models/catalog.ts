@@ -113,6 +113,47 @@ export const MODEL_CATALOG: readonly ModelEntry[] = [
 		notes: ['gpt-6-luna-pro and gpt-6-luna:batch are distinct variants, not this profile.']
 	},
 	{
+		slug: 'gpt-6.1-terra',
+		canonicalId: 'gpt-6.1-terra',
+		displayName: 'GPT-6.1 Terra',
+		maker: 'OpenAI',
+		aliases: ['openai/gpt-6.1-terra'],
+		specifications: {
+			exactVersion: 'gpt-6.1-terra (default snapshot)',
+			contextWindowTokens: 1_050_000,
+			contextWindowNote: 'Maximum input 922,000 tokens.',
+			maxOutputTokens: 128_000,
+			inputModalities: ['Text', 'Image'],
+			outputModalities: ['Text'],
+			weights: null,
+			weightsNote: 'Proprietary hosted model; no weights are published.',
+			license: null
+		},
+		pricing: {
+			checkedAt: '2026-12-06',
+			source: OPENAI_PRICING,
+			tiers: [
+				{
+					label: 'Standard, short context (≤272K input tokens)',
+					baseline: true,
+					inputUsdPerMillion: 1,
+					cachedInputUsdPerMillion: 0.05,
+					outputUsdPerMillion: 5,
+					note: null
+				}
+			],
+			note: 'Long-context pricing applies per request; benchmark trial totals cannot identify that tier.'
+		},
+		sources: [
+			{
+				label: 'OpenAI GPT-6.1 Terra model page',
+				url: 'https://developers.openai.com/api/docs/models/gpt-6.1-terra'
+			},
+			OPENAI_PRICING
+		],
+		notes: []
+	},
+	{
 		slug: 'glm-5.3-flash',
 		canonicalId: 'glm-5.3-flash',
 		displayName: 'GLM-5.3-Flash',
@@ -214,6 +255,50 @@ export const MODEL_CATALOG: readonly ModelEntry[] = [
 		notes: [
 			'OpenRouter also lists an unqualified deepseek/deepseek-v4.1-flash entry with different pricing; this catalog does not assume it is the 1017 snapshot.'
 		]
+	},
+	{
+		slug: 'ling-3.1-flash',
+		canonicalId: 'inclusionai/ling-3.1-flash',
+		displayName: 'Ling 3.1 Flash',
+		maker: 'inclusionAI',
+		aliases: [],
+		specifications: {
+			exactVersion: null,
+			contextWindowTokens: 1_000_000,
+			contextWindowNote: 'OpenRouter lists 1M tokens; other hosts may differ.',
+			maxOutputTokens: null,
+			inputModalities: ['Text'],
+			outputModalities: ['Text'],
+			weights: 'Open weights (560B total, 25B active)',
+			weightsNote: null,
+			license: null
+		},
+		pricing: {
+			checkedAt: '2026-12-06',
+			source: {
+				label: 'OpenRouter · Ant Digital provider rates',
+				url: 'https://openrouter.ai/inclusionai/ling-3.1-flash#providers'
+			},
+			tiers: [
+				{
+					label: 'OpenRouter · Ant Digital standard list price',
+					baseline: true,
+					inputUsdPerMillion: 0.3,
+					cachedInputUsdPerMillion: 0.06,
+					outputUsdPerMillion: 0.9,
+					note: 'Excludes temporary promotions.'
+				}
+			],
+			note: 'USD comparison baseline only; not a Command Code charge or the maker’s CNY price.'
+		},
+		sources: [
+			{
+				label: 'OpenRouter model listing',
+				url: 'https://openrouter.ai/inclusionai/ling-3.1-flash'
+			},
+			{ label: 'Ant Ling API pricing', url: 'https://developer.ant-ling.com/en/docs/models/price' }
+		],
+		notes: []
 	}
 ];
 
