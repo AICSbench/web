@@ -405,7 +405,7 @@ export function homeHighlights(): HomeHighlights {
 				return (a.meanSeconds ?? Infinity) - (b.meanSeconds ?? Infinity);
 			})[0] ?? null;
 
-	const passingStacks = stacks.filter((entry) => entry.passed > 0);
+	const passingStacks = stacks.filter((entry) => entry.passed > 0 && entry.meanSeconds !== null);
 	const reliableStacks = passingStacks.filter((entry) => entry.passRate >= 0.5);
 	const stackPool = reliableStacks.length > 0 ? reliableStacks : passingStacks;
 	const fastestStack =

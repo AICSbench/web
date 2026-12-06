@@ -91,7 +91,9 @@
 
 	const showTabs = $derived(enhanced && verified.length > 1);
 	const visibleVerified = $derived(
-		showTabs && activeTab !== 'all' ? verified.slice(activeTab, activeTab + 1) : verified
+		showTabs && activeTab !== 'all'
+			? [{ entry: verified[activeTab], key: activeTab }].filter((item) => item.entry !== undefined)
+			: verified.map((entry, key) => ({ entry, key }))
 	);
 	const relatedLinks = $derived(
 		page.path === '/' ? page.links.filter((link) => !link.path.startsWith('/runs/')) : page.links
@@ -160,7 +162,7 @@
 		</div>
 	{/if}
 
-	{#each visibleVerified as entry, index (entry.section.heading + index)}
+	{#each visibleVerified as { entry, key } (key)}
 		{#if entry.section.matrix}
 			<Matrix section={entry.section} matrix={entry.section.matrix} providers={entry.providers} />
 		{:else}

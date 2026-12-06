@@ -79,9 +79,9 @@
 	{:else if section.rows.length === 0}
 		<p class="unavailable">No results in this section.</p>
 	{:else}
-		{#if section.rows.length > 2 || sortKey !== 'default'}
+		{#if section.rows.length > 2 || query || sortKey !== 'default'}
 			<div class="board-toolbar">
-				{#if section.rows.length > 2}
+				{#if section.rows.length > 2 || query}
 					<input
 						type="search"
 						class="search-input"
