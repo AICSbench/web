@@ -3,16 +3,24 @@
 	import { page } from '$app/state';
 	import favicon from '#lib/assets/favicon.svg';
 	import Link from '#lib/components/Link.svelte';
+	import { compactTokens, duration, estimatedUsd, percent, usdPerMillion } from '#lib/format.ts';
 	import type { LayoutProps } from './$types';
 
-	let { children }: LayoutProps = $props();
+	let { data, children }: LayoutProps = $props();
 
-	const navItems = [
-		{ path: '/leaderboard/', label: 'Leaderboard' },
-		{ path: '/models/', label: 'Models' },
-		{ path: '/compare/', label: 'Compare' },
-		{ path: '/methodology/', label: 'Methodology' }
-	] as const;
+	const menu = $derived(data.navMenu);
+	let dropdownDismissed = $state(false);
+
+	function handleWindowKeydown(event: KeyboardEvent) {
+		if (event.key !== 'Escape') return;
+		dropdownDismissed = true;
+		if (
+			document.activeElement instanceof HTMLElement &&
+			document.activeElement.closest('.nav-dropdown')
+		) {
+			document.activeElement.blur();
+		}
+	}
 
 	function isActive(target: string): boolean {
 		const routeId = page.route.id;
@@ -21,6 +29,8 @@
 		return routeId === prefix || routeId.startsWith(`${prefix}/`);
 	}
 </script>
+
+<svelte:window onkeydown={handleWindowKeydown} />
 
 <svelte:head>
 	<link rel="icon" href={favicon} type="image/svg+xml" />
@@ -48,13 +58,140 @@
 				</span>
 			</Link>
 		</span>
-		<div class="nav-links">
-			{#each navItems as item (item.path)}
-				{@const active = isActive(item.path)}
-				<span class="nav-item" class:active>
-					<Link path={item.path} aria-current={active ? 'page' : undefined}>{item.label}</Link>
+
+		<div
+			class="nav-links"
+			class:dropdown-dismissed={dropdownDismissed}
+			onpointerleave={() => (dropdownDismissed = false)}
+			onfocusin={() => (dropdownDismissed = false)}
+		>
+			<span class="nav-item" class:active={isActive('/leaderboard/')}>
+				<Link path="/leaderboard/" aria-current={isActive('/leaderboard/') ? 'page' : undefined}>
+					Leaderboard
+				</Link>
+			</span>
+
+			<div class="nav-dropdown" class:active={isActive('/models/')}>
+				<span class="nav-item has-caret" class:active={isActive('/models/')}>
+					<Link path="/models/" aria-current={isActive('/models/') ? 'page' : undefined}>
+						Models
+					</Link>
 				</span>
-			{/each}
+				<div class="dropdown-panel" role="region" aria-label="Top models">
+					<div class="dropdown-card">
+						<p class="dropdown-heading">Top Models</p>
+						<ul class="dropdown-list">
+							{#each menu.models as item (item.slug)}
+								<li>
+									<Link path={`/models/${item.slug}/`}>
+										<span class="dd-main">
+											<span class="dd-title">{item.displayName}</span>
+											<span class="dd-sub">
+												{item.maker}{#if item.inputUsdPerMillion !== null}
+													· {usdPerMillion(item.inputUsdPerMillion)}/1M{/if}
+											</span>
+										</span>
+										{#if item.passRate !== null}
+											<span class="dd-metric">{percent(item.passRate)}</span>
+										{:else}
+											<span class="dd-muted">Specs</span>
+										{/if}
+									</Link>
+								</li>
+							{/each}
+						</ul>
+						<div class="dropdown-footer">
+							<Link path="/models/">Other models →</Link>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<div class="nav-dropdown" class:active={isActive('/harnesses/')}>
+				<span class="nav-item has-caret" class:active={isActive('/harnesses/')}>
+					<Link path="/harnesses/" aria-current={isActive('/harnesses/') ? 'page' : undefined}>
+						Harnesses
+					</Link>
+				</span>
+				<div class="dropdown-panel" role="region" aria-label="Top harnesses">
+					<div class="dropdown-card">
+						<p class="dropdown-heading">Top Harnesses</p>
+						{#if menu.harnesses.length > 0}
+							<ul class="dropdown-list">
+								{#each menu.harnesses as item (item.name)}
+									<li>
+										<Link path={item.path}>
+											<span class="dd-main">
+												<span class="dd-title">{item.name}</span>
+												<span class="dd-sub">
+													{#if item.meanTokens !== null}{compactTokens(item.meanTokens)} tok{/if}{#if item.meanTokens !== null && item.estimatedCostUsd !== null}
+														·
+													{/if}{#if item.estimatedCostUsd !== null}{estimatedUsd(
+															item.estimatedCostUsd
+														)}{/if}
+												</span>
+											</span>
+											<span class="dd-metric">{percent(item.passRate)}</span>
+										</Link>
+									</li>
+								{/each}
+							</ul>
+						{:else}
+							<p class="dd-empty">No verified harness runs yet.</p>
+						{/if}
+						<div class="dropdown-footer">
+							<Link path="/harnesses/">Other harnesses →</Link>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<div class="nav-dropdown" class:active={isActive('/stacks/')}>
+				<span class="nav-item has-caret" class:active={isActive('/stacks/')}>
+					<Link path="/stacks/" aria-current={isActive('/stacks/') ? 'page' : undefined}>
+						Stacks
+					</Link>
+				</span>
+				<div class="dropdown-panel" role="region" aria-label="Top stacks">
+					<div class="dropdown-card">
+						<p class="dropdown-heading">Top Stacks</p>
+						{#if menu.stacks.length > 0}
+							<ul class="dropdown-list">
+								{#each menu.stacks as item (item.name)}
+									<li>
+										<Link path={item.path}>
+											<span class="dd-main">
+												<span class="dd-title">{item.name}</span>
+												<span class="dd-sub">
+													{item.language}{#if item.meanSeconds !== null}
+														· {duration(item.meanSeconds)}{/if}
+												</span>
+											</span>
+											<span class="dd-metric">{percent(item.passRate)}</span>
+										</Link>
+									</li>
+								{/each}
+							</ul>
+						{:else}
+							<p class="dd-empty">No verified stack runs yet.</p>
+						{/if}
+						<div class="dropdown-footer">
+							<Link path="/stacks/">Other stacks →</Link>
+						</div>
+					</div>
+				</div>
+			</div>
+
+			<span class="nav-item" class:active={isActive('/compare/')}>
+				<Link path="/compare/" aria-current={isActive('/compare/') ? 'page' : undefined}>
+					Compare
+				</Link>
+			</span>
+			<span class="nav-item" class:active={isActive('/methodology/')}>
+				<Link path="/methodology/" aria-current={isActive('/methodology/') ? 'page' : undefined}>
+					Methodology
+				</Link>
+			</span>
 		</div>
 	</nav>
 </header>
@@ -79,6 +216,8 @@
 			<p class="footer-links">
 				<Link path="/leaderboard/">Leaderboard</Link> ·
 				<Link path="/models/">Models</Link> ·
+				<Link path="/harnesses/">Harnesses</Link> ·
+				<Link path="/stacks/">Stacks</Link> ·
 				<Link path="/compare/">Compare</Link> ·
 				<Link path="/methodology/">Methodology</Link> ·
 				<a href="https://github.com/aicsbench/data">Submit a run</a>
@@ -111,7 +250,7 @@
 		top: 0;
 		z-index: 40;
 		border-bottom: 1px solid var(--border);
-		background: color-mix(in srgb, var(--bg) 88%, transparent);
+		background: color-mix(in srgb, var(--bg) 90%, transparent);
 		backdrop-filter: blur(12px);
 		-webkit-backdrop-filter: blur(12px);
 	}
@@ -153,11 +292,13 @@
 	}
 
 	.nav-item :global(a) {
-		display: inline-block;
-		padding: 0.35rem 0.75rem;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+		padding: 0.35rem 0.7rem;
 		border-radius: var(--radius-sm);
 		color: var(--muted);
-		font-size: 0.92rem;
+		font-size: 0.9rem;
 		font-weight: 550;
 		text-decoration: none;
 		transition:
@@ -165,7 +306,14 @@
 			color 0.15s ease;
 	}
 
-	.nav-item :global(a:hover) {
+	.nav-item.has-caret :global(a)::after {
+		content: '▾';
+		font-size: 0.7em;
+		opacity: 0.65;
+	}
+
+	.nav-item :global(a:hover),
+	.nav-dropdown:hover > .nav-item :global(a) {
 		background: var(--surface-hover);
 		color: var(--text);
 	}
@@ -174,6 +322,137 @@
 		background: var(--accent-soft);
 		color: var(--link);
 		font-weight: 600;
+	}
+
+	.nav-dropdown {
+		position: relative;
+	}
+
+	.dropdown-panel {
+		position: absolute;
+		left: 0;
+		top: 100%;
+		padding-top: 0.4rem;
+		width: 17rem;
+		opacity: 0;
+		visibility: hidden;
+		pointer-events: none;
+		transform: translateY(-2px);
+		transition:
+			opacity 0.14s ease,
+			transform 0.14s ease,
+			visibility 0.14s ease;
+		z-index: 60;
+	}
+
+	.nav-links:not(.dropdown-dismissed) .nav-dropdown:hover > .dropdown-panel,
+	.nav-links:not(.dropdown-dismissed) .nav-dropdown:focus-within > .dropdown-panel {
+		opacity: 1;
+		visibility: visible;
+		pointer-events: auto;
+		transform: translateY(0);
+	}
+
+	.dropdown-card {
+		background: var(--surface-card);
+		border: 1px solid var(--border-strong);
+		border-radius: var(--radius-md);
+		box-shadow: var(--shadow-md);
+		padding: 0.4rem 0;
+	}
+
+	.dropdown-heading {
+		margin: 0;
+		padding: 0.3rem 0.85rem 0.25rem;
+		font-size: 0.7rem;
+		font-weight: 700;
+		text-transform: uppercase;
+		letter-spacing: 0.05em;
+		color: var(--muted);
+	}
+
+	.dropdown-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+	}
+
+	.dropdown-list li :global(a) {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		padding: 0.45rem 0.85rem;
+		text-decoration: none;
+		color: var(--text);
+		transition: background-color 0.12s ease;
+	}
+
+	.dropdown-list li :global(a:hover) {
+		background: var(--surface-hover);
+	}
+
+	.dd-main {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+	}
+
+	.dd-title {
+		font-size: 0.84rem;
+		font-weight: 600;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.dd-sub {
+		font-size: 0.73rem;
+		color: var(--muted);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.dd-metric {
+		font-family: var(--font-mono);
+		font-size: 0.78rem;
+		font-weight: 700;
+		color: var(--verified-text);
+		white-space: nowrap;
+	}
+
+	.dd-muted {
+		font-size: 0.74rem;
+		color: var(--muted);
+		white-space: nowrap;
+	}
+
+	.dd-empty {
+		margin: 0;
+		padding: 0.45rem 0.85rem;
+		font-size: 0.8rem;
+		color: var(--muted);
+		font-style: italic;
+	}
+
+	.dropdown-footer {
+		border-top: 1px solid var(--border);
+		margin-top: 0.25rem;
+		padding-top: 0.25rem;
+	}
+
+	.dropdown-footer :global(a) {
+		display: block;
+		padding: 0.45rem 0.85rem;
+		font-size: 0.82rem;
+		font-weight: 650;
+		color: var(--link);
+		text-decoration: none;
+	}
+
+	.dropdown-footer :global(a:hover) {
+		background: var(--surface-hover);
 	}
 
 	main:focus {
@@ -185,7 +464,7 @@
 		width: 100%;
 		max-width: 74rem;
 		margin: 0 auto;
-		padding: 1.75rem 1.25rem 3rem;
+		padding: 1.5rem 1.25rem 3rem;
 	}
 
 	footer.site {
@@ -224,6 +503,16 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.25rem 0.5rem;
+	}
+
+	@media (max-width: 760px) {
+		.dropdown-panel {
+			display: none;
+		}
+
+		.nav-item.has-caret :global(a)::after {
+			content: none;
+		}
 	}
 
 	@media (max-width: 600px) {

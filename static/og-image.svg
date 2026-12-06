@@ -44,7 +44,7 @@
 		<text x="84" y="45" fill="#f8fafc" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="38" font-weight="700" letter-spacing="-0.02em">AICSbench</text>
 	</g>
 	<!-- Headline -->
-	<text x="96" y="268" fill="#ffffff" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="56" font-weight="800" letter-spacing="-0.03em">AI Coding Agent Benchmark</text>
+	<text x="96" y="268" fill="#ffffff" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="56" font-weight="800" letter-spacing="-0.03em">AI Coding Stack Benchmark</text>
 	<text x="96" y="328" fill="#94a3b8" font-family="system-ui, -apple-system, Segoe UI, sans-serif" font-size="28" font-weight="400">Reproducible leaderboards across harnesses, models &amp; stacks</text>
 	<!-- Feature pills -->
 	<g transform="translate(96, 384)">

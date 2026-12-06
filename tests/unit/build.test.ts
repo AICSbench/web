@@ -3,6 +3,7 @@ import { existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { modelPaths } from '../../src/lib/models/catalog.ts';
+import { DIRECTORY_PATHS } from '../../src/lib/server/directories.ts';
 import {
 	FIXTURE,
 	attr,
@@ -40,7 +41,11 @@ describe('fixture build', () => {
 			expect(existsSync(join(result.dir, page.path, 'index.html'))).toBe(true);
 		for (const path of modelPaths())
 			expect(existsSync(join(result.dir, path, 'index.html')), path).toBe(true);
-		expect(htmlFiles(result.dir)).toHaveLength(pages.length + modelPaths().length);
+		for (const path of DIRECTORY_PATHS)
+			expect(existsSync(join(result.dir, path, 'index.html')), path).toBe(true);
+		expect(htmlFiles(result.dir)).toHaveLength(
+			pages.length + modelPaths().length + DIRECTORY_PATHS.length
+		);
 		expect(new Set(pages.map((page) => page.kind)).size).toBe(9);
 	});
 
@@ -237,7 +242,8 @@ describe('fixture build', () => {
 		const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
 		const expected = [
 			...pages.map((page) => BASE_URL + page.path.slice(1)),
-			...modelPaths().map((path) => BASE_URL + path.slice(1))
+			...modelPaths().map((path) => BASE_URL + path.slice(1)),
+			...DIRECTORY_PATHS.map((path) => BASE_URL + path.slice(1))
 		];
 		expect(locs.sort()).toEqual(expected.sort());
 		const robots = readFileSync(join(result.dir, 'robots.txt'), 'utf8');
@@ -393,8 +399,11 @@ describe('edge-case build', () => {
 
 	it('lists the latest runs newest first by instant, not by string', () => {
 		const home = html(result.dir, '/');
-		const verified = home.indexOf('Run run-verified-001<!----></a>');
-		const community = home.indexOf('Run run-community-001<!----></a>');
+		const start = home.indexOf('id="latest-runs"');
+		expect(start).toBeGreaterThan(0);
+		const latest = home.slice(start, home.indexOf('</section>', start));
+		const verified = latest.indexOf('href="./runs/run-verified-001/"');
+		const community = latest.indexOf('href="./runs/run-community-001/"');
 		expect(verified).toBeGreaterThan(0);
 		expect(community).toBeGreaterThan(verified);
 	});
@@ -486,13 +495,15 @@ describe('export without submissions', () => {
 		rmSync(join(dir, 'runs'), { recursive: true });
 		const result = build(dir);
 		expect(result.status, result.output).toBe(0);
-		expect(htmlFiles(result.dir)).toHaveLength(4 + modelPaths().length);
+		expect(htmlFiles(result.dir)).toHaveLength(4 + modelPaths().length + DIRECTORY_PATHS.length);
 		expect(html(result.dir, '/')).toContain('No verified runs yet.');
 		expect(html(result.dir, '/leaderboard/')).toContain('No verified runs yet.');
+		expect(html(result.dir, '/harnesses/')).toContain('No verified harness results yet.');
+		expect(html(result.dir, '/stacks/')).toContain('No verified stack results yet.');
 		expect(html(result.dir, '/models/').match(/No verified results yet/g)).toHaveLength(3);
 		expect(html(result.dir, '/models/gpt-6-luna/')).toContain('No verified results yet.');
 		expect(readFileSync(join(result.dir, 'sitemap.xml'), 'utf8').match(/<loc>/g)).toHaveLength(
-			4 + modelPaths().length
+			4 + modelPaths().length + DIRECTORY_PATHS.length
 		);
 	});
 });

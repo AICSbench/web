@@ -26,6 +26,11 @@ export function usd(value: number): string {
 	return value < 0.01 && value > 0 ? `$${value.toFixed(4)}` : `$${value.toFixed(2)}`;
 }
 
+/** 0.4213 -> "~$0.42", 0.0042 -> "~$0.0042". */
+export function estimatedUsd(value: number): string {
+	return `~${usd(value)}`;
+}
+
 const perMillionFormat = new Intl.NumberFormat('en-US', {
 	style: 'currency',
 	currency: 'USD',
@@ -43,6 +48,13 @@ const tokenFormat = new Intl.NumberFormat('en-US');
 /** 1050000 -> "1,050,000". */
 export function tokens(value: number): string {
 	return tokenFormat.format(value);
+}
+
+/** 2500000 -> "2.5M", 12400 -> "12.4k", 850 -> "850". */
+export function compactTokens(value: number): string {
+	if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1)}M`;
+	if (value >= 1_000) return `${(value / 1_000).toFixed(1)}k`;
+	return Math.round(value).toLocaleString('en-US');
 }
 
 /** "2026-11-19T00:00:00Z" -> "2026-11-19". */
