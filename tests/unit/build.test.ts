@@ -479,8 +479,8 @@ describe('security score rendering', () => {
 					(page: { kind: string; params: { task?: string } }) =>
 						page.kind === 'task' && page.params.task === 'task-management-api'
 				);
-				task.sections[0].rows[0].mean_security_score = 59;
-				task.sections[0].rows[0].mean_security_raw_score = 86;
+				task.sections[0].rows[0].mean_security_score = 74;
+				task.sections[0].rows[0].mean_security_raw_score = 88;
 				task.sections[0].rows[0].security_samples = 2;
 				const leaderboard = data.pages.find(
 					(page: { kind: string }) => page.kind === 'leaderboard'
@@ -491,21 +491,23 @@ describe('security score rendering', () => {
 				);
 				const cell = matrixSection?.matrix?.rows[0]?.cells.find((item: unknown) => item !== null);
 				if (cell) {
-					cell.mean_security_score = 59;
-					cell.mean_security_raw_score = 86;
+					cell.mean_security_score = 74;
+					cell.mean_security_raw_score = 88;
 					cell.security_samples = 2;
 				}
 			});
 			json('data/trials.json', (rows) => {
 				for (const row of rows) {
 					if (row.run_id === 'run-verified-001') {
-						row.security_score = 59;
-						row.security_raw_score = 86;
-						row.security_grade = 'F';
-						row.dast_score = 59;
-						row.dast_raw_score = 80;
-						row.dast_cwes_passed = 12;
-						row.dast_cwes_total = 15;
+						row.security_score = 74;
+						row.security_raw_score = 88;
+						row.security_grade = 'C';
+						row.dast_score = 69;
+						row.dast_raw_score = 83;
+						row.dast_cwes_passed = 15;
+						row.dast_cwes_total = 20;
+						row.dast_critical = 2;
+						row.dast_high = 1;
 						row.sast_score = 100;
 						row.sast_raw_score = 100;
 						row.sast_critical = 0;
@@ -520,30 +522,33 @@ describe('security score rendering', () => {
 		expect(built.status, built.output).toBe(0);
 
 		const task = html(built.dir, '/tasks/task-management-api/');
-		expect(task).toContain('59/100');
-		expect(task).toContain('(raw 86)');
+		expect(task).toContain('74/100');
+		expect(task).toContain('(raw 88)');
 		expect(task).toContain('(2 scored)');
 		expect(task).toContain('Mean security score by');
 
 		const run = html(built.dir, '/runs/run-verified-001/');
 		expect(run).toContain('Mean security');
-		expect(run).toContain('59/100');
-		expect(run).toContain('DAST 12/15 CWEs · SAST 100');
+		expect(run).toContain('74/100');
+		expect(run).toContain('2C');
+		expect(run).toContain('1H');
+		expect(run).toContain('DAST 15/20 CWEs (2C/1H) · SAST 100');
 
 		const home = html(built.dir, '/');
-		expect(home).toContain('59/100');
-		expect(home).toContain('raw 86');
+		expect(home).toContain('74/100');
+		expect(home).toContain('raw 88');
 		expect(home).toContain('scored');
 
 		const leaderboard = html(built.dir, '/leaderboard/');
-		expect(leaderboard).toContain('59/100');
-		expect(leaderboard).toContain('(raw 86)');
+		expect(leaderboard).toContain('74/100');
+		expect(leaderboard).toContain('(raw 88)');
 		expect(leaderboard).toContain('(2 scored)');
 		expect(leaderboard).toContain('Mean security score');
 
 		const methodology = html(built.dir, '/methodology/');
 		expect(methodology).toContain('id="security-score"');
 		expect(methodology).toContain('Runtime DAST (70%)');
+		expect(methodology).toContain('graduated severity penalty');
 	});
 });
 

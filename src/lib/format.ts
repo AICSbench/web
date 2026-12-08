@@ -159,10 +159,25 @@ export function securityBadgeTier(
 	return 'danger';
 }
 
+/** Combined Critical and High security counts across DAST and SAST for one trial. */
+export function securitySeverityCounts(trial: {
+	dast_critical?: number | null;
+	dast_high?: number | null;
+	sast_critical?: number | null;
+	sast_high?: number | null;
+}): { critical: number; high: number } {
+	return {
+		critical: (trial.dast_critical ?? 0) + (trial.sast_critical ?? 0),
+		high: (trial.dast_high ?? 0) + (trial.sast_high ?? 0)
+	};
+}
+
 /** Short breakdown text for one trial's DAST + SAST security sub-scores. */
 export function securityBreakdown(trial: {
 	dast_cwes_passed?: number | null;
 	dast_cwes_total?: number | null;
+	dast_critical?: number | null;
+	dast_high?: number | null;
 	sast_score?: number | null;
 	sast_critical?: number | null;
 	sast_high?: number | null;
@@ -175,7 +190,14 @@ export function securityBreakdown(trial: {
 		trial.dast_cwes_total !== null &&
 		trial.dast_cwes_total !== undefined
 	) {
-		parts.push(`DAST ${trial.dast_cwes_passed}/${trial.dast_cwes_total} CWEs`);
+		const dastSev: string[] = [];
+		if (trial.dast_critical) dastSev.push(`${trial.dast_critical}C`);
+		if (trial.dast_high) dastSev.push(`${trial.dast_high}H`);
+		parts.push(
+			dastSev.length > 0
+				? `DAST ${trial.dast_cwes_passed}/${trial.dast_cwes_total} CWEs (${dastSev.join('/')})`
+				: `DAST ${trial.dast_cwes_passed}/${trial.dast_cwes_total} CWEs`
+		);
 	}
 	if (trial.sast_score !== null && trial.sast_score !== undefined) {
 		const findings: string[] = [];

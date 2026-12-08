@@ -11,8 +11,10 @@
 		securityBadgeTier,
 		securityBreakdown,
 		securityGrade,
+		securityPoints,
 		securityRawDelta,
 		securityScore,
+		securitySeverityCounts,
 		usd,
 		versionChanged
 	} from '#lib/format.ts';
@@ -239,6 +241,16 @@
 											{#if rawDelta !== null}
 												<span class="sub">(raw {rawDelta})</span>
 											{/if}
+											{#if row.mean_security_critical !== null && row.mean_security_critical > 0}
+												<span class="badge danger" title="Mean critical security findings/exploits">
+													{securityPoints(row.mean_security_critical)}C
+												</span>
+											{/if}
+											{#if row.mean_security_high !== null && row.mean_security_high > 0}
+												<span class="badge warn" title="Mean high security findings/exploits">
+													{securityPoints(row.mean_security_high)}H
+												</span>
+											{/if}
 											<span class="sub">({row.security_samples}/{row.trials} scored)</span>
 										{:else}
 											<span class="unavailable">unavailable</span>
@@ -349,6 +361,7 @@
 									</td>
 									{#if hasSecurity}
 										{@const breakdown = securityBreakdown(trial)}
+										{@const sev = securitySeverityCounts(trial)}
 										<td class="num">
 											{#if trial.security_score !== null && trial.security_score !== undefined}
 												{@const grade = trial.security_grade ?? securityGrade(trial.security_score)}
@@ -362,6 +375,16 @@
 												<strong>{securityScore(trial.security_score)}</strong>
 												{#if rawDelta !== null}
 													<span class="sub">(raw {rawDelta})</span>
+												{/if}
+												{#if sev.critical > 0}
+													<span class="badge danger" title="Critical security findings/exploits">
+														{sev.critical}C
+													</span>
+												{/if}
+												{#if sev.high > 0}
+													<span class="badge warn" title="High security findings/exploits">
+														{sev.high}H
+													</span>
 												{/if}
 												{#if breakdown}
 													<br /><span class="sub nowrap">{breakdown}</span>

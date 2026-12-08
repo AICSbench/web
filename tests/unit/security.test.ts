@@ -5,7 +5,8 @@ import {
 	securityGrade,
 	securityPoints,
 	securityRawDelta,
-	securityScore
+	securityScore,
+	securitySeverityCounts
 } from '../../src/lib/format.ts';
 
 describe('security formatting helpers', () => {
@@ -56,6 +57,19 @@ describe('security formatting helpers', () => {
 
 		expect(
 			securityBreakdown({
+				dast_cwes_passed: 15,
+				dast_cwes_total: 20,
+				dast_critical: 2,
+				dast_high: 1,
+				sast_score: 100,
+				sast_critical: 0,
+				sast_high: 0,
+				sast_medium: 0
+			})
+		).toBe('DAST 15/20 CWEs (2C/1H) · SAST 100');
+
+		expect(
+			securityBreakdown({
 				dast_cwes_passed: 13,
 				dast_cwes_total: 15,
 				sast_score: 67,
@@ -67,5 +81,17 @@ describe('security formatting helpers', () => {
 
 		expect(securityBreakdown({ sast_score: 100 })).toBe('SAST 100');
 		expect(securityBreakdown({})).toBe('');
+	});
+
+	it('sums critical and high severity counts across DAST and SAST', () => {
+		expect(
+			securitySeverityCounts({
+				dast_critical: 2,
+				dast_high: 1,
+				sast_critical: 1,
+				sast_high: 2
+			})
+		).toEqual({ critical: 3, high: 3 });
+		expect(securitySeverityCounts({})).toEqual({ critical: 0, high: 0 });
 	});
 });

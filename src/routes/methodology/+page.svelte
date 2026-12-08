@@ -77,17 +77,20 @@
 				payloads carry one category weight.
 			</li>
 			<li>
-				<strong>Static SAST (30%):</strong> scans the trial's git diff read-only inside an offline,
-				pinned Opengrep container using the <code>high-precision</code> profile and bundled baseline rules,
+				<strong>Static SAST (30%):</strong> scans the trial's production git diff read-only inside
+				an offline, pinned Opengrep container (excluding agent-written test files such as
+				<code>tests/</code>, <code>test_*.py</code>, <code>*_test.go</code>, and
+				<code>*.spec.*</code>) using the <code>high-precision</code> profile and bundled baseline rules,
 				deduplicating overlapping rules per file, line and CWE family.
 			</li>
 		</ul>
 		<p>
 			If the generated application fails to start (0 functional tests pass), the combined score is
-			gated to <code>0/100 [F]</code>. Otherwise, raw pillar scores are blended first and a single
-			severity ceiling applies at the end (<code>&le;59 [F]</code> for any critical exploit or
-			finding; <code>&le;79 [C]</code> for high). Both the capped score and raw score are shown so partial
-			progress remains visible.
+			gated to <code>0/100 [F]</code>. Otherwise, raw pillar scores are blended first and a
+			graduated severity penalty applies once at the end (<code>&minus;6</code> per critical and
+			<code>&minus;2</code> per high failure across DAST and SAST, capped at <code>&minus;30</code>)
+			rather than a hard ceiling, so scores separate cleanly across 0–100 while Critical/High counts
+			(<code>C</code>/<code>H</code>) and raw scores remain transparently visible.
 		</p>
 
 		<h2>Comparability</h2>

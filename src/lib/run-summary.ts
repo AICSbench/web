@@ -23,6 +23,8 @@ export interface RunSummaryRow {
 	security_samples: number;
 	mean_security_score: number | null;
 	mean_security_raw_score: number | null;
+	mean_security_critical: number | null;
+	mean_security_high: number | null;
 }
 
 export interface RunStackGroup {
@@ -82,6 +84,22 @@ export function groupRunTrials(trials: TrialRow[]): RunStackGroup[] {
 								trial.security_raw_score !== undefined
 						)
 						.map((trial) => trial.security_raw_score as number);
+					const securityCriticalCounts = combination
+						.filter(
+							(trial) =>
+								!trial.rate_limited &&
+								((trial.dast_critical !== null && trial.dast_critical !== undefined) ||
+									(trial.sast_critical !== null && trial.sast_critical !== undefined))
+						)
+						.map((trial) => (trial.dast_critical ?? 0) + (trial.sast_critical ?? 0));
+					const securityHighCounts = combination
+						.filter(
+							(trial) =>
+								!trial.rate_limited &&
+								((trial.dast_high !== null && trial.dast_high !== undefined) ||
+									(trial.sast_high !== null && trial.sast_high !== undefined))
+						)
+						.map((trial) => (trial.dast_high ?? 0) + (trial.sast_high ?? 0));
 					return {
 						stack,
 						harness: combination[0].harness,
@@ -109,7 +127,17 @@ export function groupRunTrials(trials: TrialRow[]): RunStackGroup[] {
 							securityRawScores.length === 0
 								? null
 								: securityRawScores.reduce((sum, value) => sum + value, 0) /
-									securityRawScores.length
+									securityRawScores.length,
+						mean_security_critical:
+							securityCriticalCounts.length === 0
+								? null
+								: securityCriticalCounts.reduce((sum, value) => sum + value, 0) /
+									securityCriticalCounts.length,
+						mean_security_high:
+							securityHighCounts.length === 0
+								? null
+								: securityHighCounts.reduce((sum, value) => sum + value, 0) /
+									securityHighCounts.length
 					};
 				})
 				.sort((a, b) => compareText(a.harness, b.harness) || compareText(a.model, b.model));

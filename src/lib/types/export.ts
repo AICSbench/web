@@ -206,6 +206,8 @@ export interface TrialRow {
 	dast_raw_score?: number | null;
 	dast_cwes_passed?: number | null;
 	dast_cwes_total?: number | null;
+	dast_critical?: number | null;
+	dast_high?: number | null;
 	sast_score?: number | null;
 	sast_raw_score?: number | null;
 	sast_critical?: number | null;
