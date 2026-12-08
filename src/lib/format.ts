@@ -110,10 +110,31 @@ export function versionChanged(trial: object): boolean {
 	);
 }
 
+/** 59 -> "59", 85.4 -> "85.4", 59.04 -> "59". */
+export function securityPoints(value: number): string {
+	const rounded = Math.round(value * 10) / 10;
+	return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+}
+
 /** 59 -> "59/100", 85.4 -> "85.4/100". */
 export function securityScore(value: number): string {
-	const formatted = Number.isInteger(value) ? String(value) : value.toFixed(1);
-	return `${formatted}/100`;
+	return `${securityPoints(value)}/100`;
+}
+
+/**
+ * Formatted raw security score when it differs from the capped score at displayed
+ * precision, or null when they match (or either value is missing).
+ */
+export function securityRawDelta(
+	score: number | null | undefined,
+	rawScore: number | null | undefined
+): string | null {
+	if (score === null || score === undefined || rawScore === null || rawScore === undefined) {
+		return null;
+	}
+	const shown = securityPoints(score);
+	const shownRaw = securityPoints(rawScore);
+	return shownRaw === shown ? null : shownRaw;
 }
 
 /** Map a 0-100 security score to its letter grade (A-F). */

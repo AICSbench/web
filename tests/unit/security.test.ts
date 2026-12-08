@@ -3,14 +3,28 @@ import {
 	securityBadgeTier,
 	securityBreakdown,
 	securityGrade,
+	securityPoints,
+	securityRawDelta,
 	securityScore
 } from '../../src/lib/format.ts';
 
 describe('security formatting helpers', () => {
 	it('formats integer and fractional security scores', () => {
+		expect(securityPoints(59)).toBe('59');
+		expect(securityPoints(59.04)).toBe('59');
+		expect(securityPoints(59.333)).toBe('59.3');
 		expect(securityScore(59)).toBe('59/100');
 		expect(securityScore(100)).toBe('100/100');
 		expect(securityScore(85.5)).toBe('85.5/100');
+	});
+
+	it('preserves raw-score deltas at displayed precision while suppressing equal values', () => {
+		expect(securityRawDelta(59, 86)).toBe('86');
+		expect(securityRawDelta(59, 59 + 1 / 3)).toBe('59.3');
+		expect(securityRawDelta(59, 59.04)).toBeNull();
+		expect(securityRawDelta(59, 59)).toBeNull();
+		expect(securityRawDelta(59, null)).toBeNull();
+		expect(securityRawDelta(null, 86)).toBeNull();
 	});
 
 	it('maps scores to letter grades and badge tiers', () => {

@@ -10,6 +10,7 @@
 		securityBadgeTier,
 		securityBreakdown,
 		securityGrade,
+		securityRawDelta,
 		securityScore,
 		usd,
 		versionChanged
@@ -38,9 +39,14 @@
 					scoredTrials.length
 	);
 	const meanRunSecurityRaw = $derived.by(() => {
-		const raw = scoredTrials
-			.map((trial) => trial.security_raw_score)
-			.filter((value): value is number => value !== null && value !== undefined);
+		const raw = run.trials
+			.filter(
+				(trial) =>
+					!trial.rate_limited &&
+					trial.security_raw_score !== null &&
+					trial.security_raw_score !== undefined
+			)
+			.map((trial) => trial.security_raw_score as number);
 		return raw.length === 0 ? null : raw.reduce((sum, value) => sum + value, 0) / raw.length;
 	});
 	const tokens = (n: number) => n.toLocaleString('en-US');
@@ -70,14 +76,14 @@
 		</div>
 		{#if meanRunSecurity !== null}
 			{@const runSecGrade = securityGrade(meanRunSecurity)}
+			{@const runRawDelta = securityRawDelta(meanRunSecurity, meanRunSecurityRaw)}
 			<div class="kpi-card">
 				<dt>Mean security</dt>
 				<dd>
 					{securityScore(meanRunSecurity)}
 					<span class="badge {securityBadgeTier(runSecGrade, meanRunSecurity)}">{runSecGrade}</span>
 					<span class="kpi-sub">
-						{#if meanRunSecurityRaw !== null && Math.round(meanRunSecurityRaw) !== Math.round(meanRunSecurity)}raw
-							{Math.round(meanRunSecurityRaw)} ·
+						{#if runRawDelta !== null}raw {runRawDelta} ·
 						{/if}{scoredTrials.length}/{run.trials.length} scored
 					</span>
 				</dd>
@@ -213,12 +219,16 @@
 									<td class="num">
 										{#if row.mean_security_score !== null}
 											{@const grade = securityGrade(row.mean_security_score)}
+											{@const rawDelta = securityRawDelta(
+												row.mean_security_score,
+												row.mean_security_raw_score
+											)}
 											<span class="badge {securityBadgeTier(grade, row.mean_security_score)}">
 												{grade}
 											</span>
 											<strong>{securityScore(row.mean_security_score)}</strong>
-											{#if row.mean_security_raw_score !== null && Math.round(row.mean_security_raw_score) !== Math.round(row.mean_security_score)}
-												<span class="sub">(raw {Math.round(row.mean_security_raw_score)})</span>
+											{#if rawDelta !== null}
+												<span class="sub">(raw {rawDelta})</span>
 											{/if}
 											<span class="sub">({row.security_samples}/{row.trials} scored)</span>
 										{:else}
@@ -329,12 +339,16 @@
 										<td class="num">
 											{#if trial.security_score !== null && trial.security_score !== undefined}
 												{@const grade = trial.security_grade ?? securityGrade(trial.security_score)}
+												{@const rawDelta = securityRawDelta(
+													trial.security_score,
+													trial.security_raw_score
+												)}
 												<span class="badge {securityBadgeTier(grade, trial.security_score)}">
 													{grade}
 												</span>
 												<strong>{securityScore(trial.security_score)}</strong>
-												{#if trial.security_raw_score !== null && trial.security_raw_score !== undefined && trial.security_raw_score !== trial.security_score}
-													<span class="sub">(raw {trial.security_raw_score})</span>
+												{#if rawDelta !== null}
+													<span class="sub">(raw {rawDelta})</span>
 												{/if}
 												{#if breakdown}
 													<br /><span class="sub nowrap">{breakdown}</span>

@@ -11,6 +11,7 @@
 		providerLabel,
 		securityBadgeTier,
 		securityGrade,
+		securityRawDelta,
 		securityScore
 	} from '#lib/format.ts';
 	import type { PageProps } from './$types';
@@ -541,13 +542,19 @@
 									<td class="num">
 										{#if row.meanSecurityScore !== null}
 											{@const grade = securityGrade(row.meanSecurityScore)}
+											{@const rawDelta = securityRawDelta(
+												row.meanSecurityScore,
+												row.meanSecurityRawScore
+											)}
 											<span class="badge {securityBadgeTier(grade, row.meanSecurityScore)}">
 												{grade}
 											</span>
 											<strong>{securityScore(row.meanSecurityScore)}</strong>
-											{#if row.meanSecurityRawScore !== null && Math.round(row.meanSecurityRawScore) !== Math.round(row.meanSecurityScore)}
-												<span class="sd-sub">raw {Math.round(row.meanSecurityRawScore)}</span>
-											{/if}
+											<span class="sd-sub">
+												{#if rawDelta !== null}raw {rawDelta} ·
+												{/if}{row.securitySamples}/{row.trials}
+												scored
+											</span>
 										{:else}
 											<span class="unavailable">unavailable</span>
 										{/if}

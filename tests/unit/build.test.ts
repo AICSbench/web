@@ -533,9 +533,12 @@ describe('security score rendering', () => {
 		const home = html(built.dir, '/');
 		expect(home).toContain('59/100');
 		expect(home).toContain('raw 86');
+		expect(home).toContain('scored');
 
 		const leaderboard = html(built.dir, '/leaderboard/');
 		expect(leaderboard).toContain('59/100');
+		expect(leaderboard).toContain('(raw 86)');
+		expect(leaderboard).toContain('(2 scored)');
 		expect(leaderboard).toContain('Mean security score');
 
 		const methodology = html(built.dir, '/methodology/');

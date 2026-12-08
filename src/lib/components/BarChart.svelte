@@ -1,7 +1,13 @@
 <script lang="ts">
 	// Bars drawn as inline SVG, prerendered with the page. Each row's label and value are
 	// HTML text above its bar, so a long label wraps instead of running into the value.
-	import { duration, percent, securityGrade, securityScore } from '#lib/format.ts';
+	import {
+		duration,
+		percent,
+		securityGrade,
+		securityRawDelta,
+		securityScore
+	} from '#lib/format.ts';
 	import type { Row } from '#lib/types/export.ts';
 
 	let {
@@ -33,11 +39,8 @@
 		if (metric === 'security') {
 			const score = row.mean_security_score;
 			if (score === null || score === undefined) return 'unavailable';
-			const raw = row.mean_security_raw_score;
-			const rawPart =
-				raw !== null && raw !== undefined && Math.round(raw) !== Math.round(score)
-					? ` (raw ${Math.round(raw)})`
-					: '';
+			const rawDelta = securityRawDelta(score, row.mean_security_raw_score);
+			const rawPart = rawDelta !== null ? ` (raw ${rawDelta})` : '';
 			return `${securityScore(score)} [${securityGrade(score)}]${rawPart}`;
 		}
 		if (row.mean_seconds === null) return 'unavailable';

@@ -12,6 +12,7 @@
 		providerLabel,
 		securityBadgeTier,
 		securityGrade,
+		securityRawDelta,
 		securityScore,
 		usd
 	} from '#lib/format.ts';
@@ -213,12 +214,16 @@
 								<td class="num">
 									{#if row.mean_security_score !== null && row.mean_security_score !== undefined}
 										{@const grade = securityGrade(row.mean_security_score)}
+										{@const rawDelta = securityRawDelta(
+											row.mean_security_score,
+											row.mean_security_raw_score
+										)}
 										<span class="badge {securityBadgeTier(grade, row.mean_security_score)}">
 											{grade}
 										</span>
 										<strong>{securityScore(row.mean_security_score)}</strong>
-										{#if row.mean_security_raw_score !== null && row.mean_security_raw_score !== undefined && Math.round(row.mean_security_raw_score) !== Math.round(row.mean_security_score)}
-											<span class="sub">(raw {Math.round(row.mean_security_raw_score)})</span>
+										{#if rawDelta !== null}
+											<span class="sub">(raw {rawDelta})</span>
 										{/if}
 										{#if (row.security_samples ?? 0) > 0}
 											<span class="sub">({row.security_samples} scored)</span>
