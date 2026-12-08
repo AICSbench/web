@@ -123,12 +123,14 @@
 										<Link path={item.path}>
 											<span class="dd-main">
 												<span class="dd-title">{item.name}</span>
+												{#if item.meanTokens !== null}
+													<span class="dd-sub">{compactTokens(item.meanTokens)} tok</span>
+												{/if}
 												<span class="dd-sub">
-													{#if item.meanTokens !== null}{compactTokens(item.meanTokens)} tok{/if}{#if item.meanTokens !== null && item.estimatedCostUsd !== null}
-														·
-													{/if}{#if item.estimatedCostUsd !== null}{estimatedUsd(
-															item.estimatedCostUsd
-														)}{/if}
+													{item.estimatedCostUsd === null
+														? '—'
+														: estimatedUsd(item.estimatedCostUsd)}
+													({item.pricedTrials}/{item.trials} priced)
 												</span>
 											</span>
 											<span class="dd-metric">{percent(item.passRate)}</span>

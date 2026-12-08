@@ -86,7 +86,7 @@
 <header class="page-header">
 	<h1 id="models-heading">Models</h1>
 	<p class="lead">
-		Official specifications and maker list prices for supported models. AICSbench results are
+		Published specifications and baseline API prices for supported models. AICSbench results are
 		verified trials from the same export as the rest of the site, kept separate from what the maker
 		publishes.
 	</p>
@@ -135,7 +135,7 @@
 	<div class="table-scroll" role="region" aria-labelledby="models-heading" tabindex="0">
 		<table class="stacked-table">
 			<caption class="visually-hidden">
-				Supported models with official list prices and verified results
+				Supported models with baseline API prices and verified results
 			</caption>
 			<thead>
 				<tr>
@@ -216,10 +216,10 @@
 		</table>
 	</div>
 	<p class="sub">
-		Prices are each model's headline official tier per 1M tokens, checked on the profile. Profiles
-		show every published tier, the source links and the date checked. These are maker list prices,
-		not gateway or subscription prices; the CLI's separate <code>estimated_api_cost_usd</code> uses
-		a dated OpenRouter base-rate snapshot. See <Link path="/methodology/#prices-and-estimates">
+		Prices are each model's baseline tier per 1M tokens. Profiles show the listed tiers, sources and
+		date checked. These are comparison rates, not subscription charges. See <Link
+			path="/methodology/#prices-and-estimates"
+		>
 			Methodology
 		</Link>.
 	</p>

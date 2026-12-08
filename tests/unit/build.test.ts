@@ -63,11 +63,11 @@ describe('fixture build', () => {
 		expect(index).toContain('GPT-6 Luna');
 		expect(index).toContain('18 / 20 passed');
 		expect(index).toContain('No verified results yet');
-		expect(index).toContain('gateway or subscription prices');
+		expect(index).toContain('comparison rates, not subscription charges');
 
 		const luna = html(result.dir, '/models/gpt-6-luna/');
 		expect(luna).toContain('Official specifications');
-		expect(luna).toContain('Official pricing');
+		expect(luna).toContain('API pricing baseline');
 		expect(luna).toContain('1,050,000 tokens');
 		expect(luna).toContain('Text, Image');
 		expect(luna).toContain('$0.10');
@@ -227,7 +227,7 @@ describe('fixture build', () => {
 			'laravel Stack Benchmark on URL Shortener API',
 			'agent runtimes'
 		],
-		['/models/gpt-6-luna/', 'GPT-6 Luna: Specs, Pricing', 'official context window'],
+		['/models/gpt-6-luna/', 'GPT-6 Luna: Specs, Pricing', 'baseline API pricing'],
 		['/runs/run-community-001/', 'Task Management REST API Benchmark', 'community trials']
 	])('describes the contents of %s in prerendered metadata', (path, title, description) => {
 		const doc = html(result.dir, path);
@@ -576,7 +576,9 @@ describe('export without submissions', () => {
 		expect(html(result.dir, '/leaderboard/')).toContain('No verified runs yet.');
 		expect(html(result.dir, '/harnesses/')).toContain('No verified harness results yet.');
 		expect(html(result.dir, '/stacks/')).toContain('No verified stack results yet.');
-		expect(html(result.dir, '/models/').match(/No verified results yet/g)).toHaveLength(3);
+		expect(html(result.dir, '/models/').match(/No verified results yet/g)).toHaveLength(
+			modelPaths().length - 1
+		);
 		expect(html(result.dir, '/models/gpt-6-luna/')).toContain('No verified results yet.');
 		expect(readFileSync(join(result.dir, 'sitemap.xml'), 'utf8').match(/<loc>/g)).toHaveLength(
 			4 + modelPaths().length + DIRECTORY_PATHS.length

@@ -115,6 +115,7 @@
 		stdevSeconds: number | null;
 		meanTokens: number | null;
 		estimatedCostUsd: number | null;
+		pricedTrials: number;
 		meanSecurityScore: number | null;
 		meanSecurityRawScore: number | null;
 		securitySamples: number;
@@ -135,6 +136,7 @@
 				stdevSeconds: h.stdevSeconds,
 				meanTokens: h.meanTokens,
 				estimatedCostUsd: h.estimatedCostUsd,
+				pricedTrials: h.pricedTrials,
 				meanSecurityScore: h.meanSecurityScore,
 				meanSecurityRawScore: h.meanSecurityRawScore,
 				securitySamples: h.securitySamples,
@@ -154,6 +156,7 @@
 				stdevSeconds: s.stdevSeconds,
 				meanTokens: s.meanTokens,
 				estimatedCostUsd: s.estimatedCostUsd,
+				pricedTrials: s.pricedTrials,
 				meanSecurityScore: s.meanSecurityScore,
 				meanSecurityRawScore: s.meanSecurityRawScore,
 				securitySamples: s.securitySamples,
@@ -177,6 +180,7 @@
 			stdevSeconds: a.stdevSeconds,
 			meanTokens: a.meanTokens,
 			estimatedCostUsd: a.estimatedCostUsd,
+			pricedTrials: a.pricedTrials,
 			meanSecurityScore: a.meanSecurityScore,
 			meanSecurityRawScore: a.meanSecurityRawScore,
 			securitySamples: a.securitySamples,
@@ -296,9 +300,8 @@
 					<div class="hl-meta">
 						{#if h.meanTokens !== null}{compactTokens(h.meanTokens)} tok{/if}{#if h.meanTokens !== null && h.estimatedCostUsd !== null}
 							·
-						{/if}{#if h.estimatedCostUsd !== null}{estimatedUsd(
-								h.estimatedCostUsd
-							)}{/if}{#if h.meanTokens === null && h.estimatedCostUsd === null && h.meanSeconds !== null}{duration(
+						{/if}{#if h.estimatedCostUsd !== null}{estimatedUsd(h.estimatedCostUsd)} ({h.pricedTrials}/{h.trials}
+							priced){/if}{#if h.meanTokens === null && h.estimatedCostUsd === null && h.meanSeconds !== null}{duration(
 								h.meanSeconds
 							)} avg{/if}
 					</div>
@@ -455,7 +458,7 @@
 								<button
 									type="button"
 									class="sort-btn"
-									title="Estimated from trial token counts × official maker list prices (not billed for subscription runs)."
+									title="Mean of priced trials at catalog API rates; not a bill. Missing usage or rates are excluded."
 									onclick={() => toggleSort('estimatedCostUsd')}
 								>
 									Est. API cost {sortKey === 'estimatedCostUsd' ? (sortAsc ? '↑' : '↓') : ''}
@@ -537,6 +540,7 @@
 								</td>
 								<td class="num">
 									<Metric value={row.estimatedCostUsd} format={estimatedUsd} />
+									<span class="sd-sub">{row.pricedTrials}/{row.trials} priced</span>
 								</td>
 								{#if hasSecurity}
 									<td class="num">
