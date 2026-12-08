@@ -126,7 +126,7 @@
 							<button
 								type="button"
 								class="sort-btn"
-								title="Estimated from trial token counts × official maker list prices (not billed for subscription runs)."
+								title="Mean of priced trials at catalog API rates; not a bill. Missing usage or rates are excluded."
 								onclick={() => toggleSort('estimatedCostUsd')}
 							>
 								Est. API cost {sortKey === 'estimatedCostUsd' ? (sortAsc ? '↑' : '↓') : ''}
@@ -169,6 +169,7 @@
 							</td>
 							<td class="num" data-label="Est. API cost">
 								<Metric value={entry.estimatedCostUsd} format={estimatedUsd} />
+								<span class="sub nowrap">({entry.pricedTrials}/{entry.trials} priced)</span>
 							</td>
 							<td data-label="Task pages">
 								<ul class="inline">

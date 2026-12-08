@@ -38,7 +38,7 @@
 <header class="page-header">
 	<h1>{model.displayName}</h1>
 	<p class="lead">
-		{model.maker} model profile. Maker-published specifications and official list prices are shown separately
+		{model.maker} model profile. Published specifications and baseline API prices are shown separately
 		from verified AICSbench results.
 	</p>
 </header>
@@ -156,16 +156,16 @@
 	</section>
 
 	<section class="card" aria-labelledby="pricing-heading">
-		<h2 id="pricing-heading">Official pricing</h2>
+		<h2 id="pricing-heading">API pricing baseline</h2>
 		<p class="sub">
-			Maker list prices per 1M tokens, checked {model.pricing.checkedAt}. Headline baseline:
+			Published prices per 1M tokens, checked {model.pricing.checkedAt}. Headline baseline:
 			<strong>{baseline.label}</strong>.
 		</p>
 		<!-- A scrollable region must be focusable so keyboard users can scroll it (WCAG 2.1.1). -->
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 		<div class="table-scroll" role="region" aria-labelledby="pricing-heading" tabindex="0">
 			<table class="stacked-table">
-				<caption class="visually-hidden"> Official list prices per million tokens </caption>
+				<caption class="visually-hidden">API comparison rates per million tokens</caption>
 				<thead>
 					<tr>
 						<th scope="col">Tier</th>
@@ -196,7 +196,7 @@
 			<p class="sub">{model.pricing.note}</p>
 		{/if}
 		<p class="sub">
-			These are maker list prices, not gateway or subscription prices. The CLI's separate
+			These are comparison rates, not subscription charges. The CLI's separate
 			<code>estimated_api_cost_usd</code> uses a dated OpenRouter base-rate snapshot; see
 			<Link path="/methodology/#prices-and-estimates">Methodology</Link>.
 		</p>
@@ -215,7 +215,7 @@
 		<p class="unavailable">No verified results yet.</p>
 		<p class="sub">
 			No verified AICSbench trial in the current export uses {model.displayName}. The specifications
-			and official prices above are still available.
+			and comparison rates above are still available.
 		</p>
 	{:else}
 		<p>

@@ -3,6 +3,7 @@
 // stack never folds different harness/model combinations into one row.
 // `runInsights` turns the same trials into prerendered prose for the run page.
 import { duration, percent } from './format.ts';
+import { estimateTrialCostUsd, summarizeEstimatedCost } from './server/directories.ts';
 import type { TrialRow } from './types/export.ts';
 
 export interface RunSummaryRow {
@@ -17,12 +18,14 @@ export interface RunSummaryRow {
 	mean_agent_seconds: number | null;
 	token_samples: number;
 	mean_total_tokens: number | null;
+	estimatedCostUsd: number | null;
+	pricedTrials: number;
 }
 
 export interface RunStackGroup {
 	stack: string;
 	/** The stack's trials in the export's order. */
-	trials: TrialRow[];
+	trials: (TrialRow & { estimatedCostUsd: number | null })[];
 	rows: RunSummaryRow[];
 }
 
@@ -76,12 +79,20 @@ export function groupRunTrials(trials: TrialRow[]): RunStackGroup[] {
 						mean_total_tokens:
 							tokens.length === 0
 								? null
-								: tokens.reduce((sum, total) => sum + total, 0) / tokens.length
+								: tokens.reduce((sum, total) => sum + total, 0) / tokens.length,
+						...summarizeEstimatedCost(combination.map(estimateTrialCostUsd))
 					};
 				})
 				.sort((a, b) => compareText(a.harness, b.harness) || compareText(a.model, b.model));
 
-			return { stack, trials: stackTrials, rows };
+			return {
+				stack,
+				trials: stackTrials.map((trial) => ({
+					...trial,
+					estimatedCostUsd: estimateTrialCostUsd(trial)
+				})),
+				rows
+			};
 		});
 }
 

@@ -2,7 +2,15 @@
 	import Link from '#lib/components/Link.svelte';
 	import Metric from '#lib/components/Metric.svelte';
 	import PageView from '#lib/components/PageView.svelte';
-	import { day, duration, percent, providerLabel, usd, versionChanged } from '#lib/format.ts';
+	import {
+		day,
+		duration,
+		estimatedUsd,
+		percent,
+		providerLabel,
+		usd,
+		versionChanged
+	} from '#lib/format.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -119,7 +127,10 @@
 				? 'stack + harness + model combination'
 				: 'stack + harness + model combinations'}. Each combination has its own row. Mean agent time
 			covers timed passed trials; rate-limited trials are excluded. Mean total tokens includes all
-			trials with recorded token usage, regardless of outcome.
+			trials with recorded token usage, regardless of outcome. Mean estimated API cost includes only
+			priced trials and is not a bill. See the <Link path="/methodology/">
+				pricing methodology
+			</Link>.
 		</p>
 		<!-- A scrollable region must be focusable so keyboard users can scroll it (WCAG 2.1.1). -->
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -135,6 +146,7 @@
 						<th scope="col" class="num">Pass rate</th>
 						<th scope="col" class="num">Mean agent time</th>
 						<th scope="col" class="num">Mean total tokens</th>
+						<th scope="col" class="num">Mean est. API cost</th>
 					</tr>
 				</thead>
 				{#each groups as group (group.stack)}
@@ -161,6 +173,10 @@
 									<Metric value={row.mean_total_tokens} format={meanTokens} />
 									<span class="sub">({row.token_samples}/{row.trials} recorded)</span>
 								</td>
+								<td class="num">
+									<Metric value={row.estimatedCostUsd} format={estimatedUsd} />
+									<span class="sub nowrap">({row.pricedTrials}/{row.trials} priced)</span>
+								</td>
 							</tr>
 						{/each}
 					</tbody>
@@ -182,7 +198,10 @@
 
 	<section class="card" aria-labelledby="trials">
 		<h2 id="trials">Trials by stack</h2>
-		<p class="sub">Expand a stack to see its individual trials.</p>
+		<p class="sub">
+			Expand a stack to see its individual trials. Estimates use the model recorded in the export,
+			which may reflect the requested model rather than a confirmed served model.
+		</p>
 		{#each groups as group (group.stack)}
 			<details class="stack-group">
 				<summary>
@@ -207,7 +226,8 @@
 								<th scope="col" class="num">Agent time</th>
 								<th scope="col" class="num">Tests</th>
 								<th scope="col" class="num">Tokens</th>
-								<th scope="col" class="num">Cost</th>
+								<th scope="col" class="num">Reported cost</th>
+								<th scope="col" class="num">Est. API cost</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -258,6 +278,9 @@
 									</td>
 									<td class="num"><Metric value={trial.total_tokens} format={tokens} /></td>
 									<td class="num"><Metric value={trial.cost_usd} format={usd} /></td>
+									<td class="num">
+										<Metric value={trial.estimatedCostUsd} format={estimatedUsd} />
+									</td>
 								</tr>
 							{/each}
 						</tbody>
