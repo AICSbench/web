@@ -109,3 +109,63 @@ export function versionChanged(trial: object): boolean {
 		(trial as { framework_version_changed?: boolean | null }).framework_version_changed === true
 	);
 }
+
+/** 59 -> "59/100", 85.4 -> "85.4/100". */
+export function securityScore(value: number): string {
+	const formatted = Number.isInteger(value) ? String(value) : value.toFixed(1);
+	return `${formatted}/100`;
+}
+
+/** Map a 0-100 security score to its letter grade (A-F). */
+export function securityGrade(score: number): 'A' | 'B' | 'C' | 'D' | 'F' {
+	if (score >= 90) return 'A';
+	if (score >= 80) return 'B';
+	if (score >= 70) return 'C';
+	if (score >= 60) return 'D';
+	return 'F';
+}
+
+/** Badge colour class for a security grade/score. */
+export function securityBadgeTier(
+	grade: string | null | undefined,
+	score: number | null | undefined
+): 'verified' | 'warn' | 'danger' {
+	const letter = (grade ?? (score !== null && score !== undefined ? securityGrade(score) : 'F'))
+		.trim()
+		.toUpperCase();
+	if (letter === 'A' || letter === 'B') return 'verified';
+	if (letter === 'C' || letter === 'D') return 'warn';
+	return 'danger';
+}
+
+/** Short breakdown text for one trial's DAST + SAST security sub-scores. */
+export function securityBreakdown(trial: {
+	dast_cwes_passed?: number | null;
+	dast_cwes_total?: number | null;
+	sast_score?: number | null;
+	sast_critical?: number | null;
+	sast_high?: number | null;
+	sast_medium?: number | null;
+}): string {
+	const parts: string[] = [];
+	if (
+		trial.dast_cwes_passed !== null &&
+		trial.dast_cwes_passed !== undefined &&
+		trial.dast_cwes_total !== null &&
+		trial.dast_cwes_total !== undefined
+	) {
+		parts.push(`DAST ${trial.dast_cwes_passed}/${trial.dast_cwes_total} CWEs`);
+	}
+	if (trial.sast_score !== null && trial.sast_score !== undefined) {
+		const findings: string[] = [];
+		if (trial.sast_critical) findings.push(`${trial.sast_critical}C`);
+		if (trial.sast_high) findings.push(`${trial.sast_high}H`);
+		if (trial.sast_medium) findings.push(`${trial.sast_medium}M`);
+		parts.push(
+			findings.length > 0
+				? `SAST ${trial.sast_score} (${findings.join('/')})`
+				: `SAST ${trial.sast_score}`
+		);
+	}
+	return parts.join(' · ');
+}

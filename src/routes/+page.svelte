@@ -8,7 +8,10 @@
 		duration,
 		estimatedUsd,
 		percent,
-		providerLabel
+		providerLabel,
+		securityBadgeTier,
+		securityGrade,
+		securityScore
 	} from '#lib/format.ts';
 	import type { PageProps } from './$types';
 
@@ -16,7 +19,8 @@
 
 	type Lens = 'agents' | 'harnesses' | 'stacks';
 	type Tier = 'verified' | 'community';
-	type SortKey = 'passRate' | 'meanSeconds' | 'meanTokens' | 'estimatedCostUsd' | 'trials';
+	type SortKey =
+		'passRate' | 'meanSeconds' | 'meanTokens' | 'estimatedCostUsd' | 'meanSecurityScore' | 'trials';
 
 	let activeTier = $state<Tier>('verified');
 	const activePool = $derived(
@@ -75,7 +79,7 @@
 		if (sortKey === key) sortAsc = !sortAsc;
 		else {
 			sortKey = key;
-			sortAsc = key !== 'passRate' && key !== 'trials';
+			sortAsc = key !== 'passRate' && key !== 'trials' && key !== 'meanSecurityScore';
 		}
 	}
 
@@ -110,6 +114,9 @@
 		stdevSeconds: number | null;
 		meanTokens: number | null;
 		estimatedCostUsd: number | null;
+		meanSecurityScore: number | null;
+		meanSecurityRawScore: number | null;
+		securitySamples: number;
 		lowConfidence: boolean;
 	}
 
@@ -127,6 +134,9 @@
 				stdevSeconds: h.stdevSeconds,
 				meanTokens: h.meanTokens,
 				estimatedCostUsd: h.estimatedCostUsd,
+				meanSecurityScore: h.meanSecurityScore,
+				meanSecurityRawScore: h.meanSecurityRawScore,
+				securitySamples: h.securitySamples,
 				lowConfidence: h.trials < 3
 			}));
 		}
@@ -143,6 +153,9 @@
 				stdevSeconds: s.stdevSeconds,
 				meanTokens: s.meanTokens,
 				estimatedCostUsd: s.estimatedCostUsd,
+				meanSecurityScore: s.meanSecurityScore,
+				meanSecurityRawScore: s.meanSecurityRawScore,
+				securitySamples: s.securitySamples,
 				lowConfidence: s.trials < 3
 			}));
 		}
@@ -163,9 +176,14 @@
 			stdevSeconds: a.stdevSeconds,
 			meanTokens: a.meanTokens,
 			estimatedCostUsd: a.estimatedCostUsd,
+			meanSecurityScore: a.meanSecurityScore,
+			meanSecurityRawScore: a.meanSecurityRawScore,
+			securitySamples: a.securitySamples,
 			lowConfidence: a.trials < 3
 		}));
 	});
+
+	const hasSecurity = $derived(rawRows.some((row) => row.securitySamples > 0));
 
 	const displayedRows = $derived.by(() => {
 		const q = query.trim().toLowerCase();
@@ -442,6 +460,17 @@
 									Est. API cost {sortKey === 'estimatedCostUsd' ? (sortAsc ? '↑' : '↓') : ''}
 								</button>
 							</th>
+							{#if hasSecurity}
+								<th scope="col" class="num">
+									<button
+										type="button"
+										class="sort-btn"
+										onclick={() => toggleSort('meanSecurityScore')}
+									>
+										Security {sortKey === 'meanSecurityScore' ? (sortAsc ? '↑' : '↓') : ''}
+									</button>
+								</th>
+							{/if}
 							<th scope="col" class="num">
 								<button type="button" class="sort-btn" onclick={() => toggleSort('trials')}>
 									Trials {sortKey === 'trials' ? (sortAsc ? '↑' : '↓') : ''}
@@ -508,11 +537,27 @@
 								<td class="num">
 									<Metric value={row.estimatedCostUsd} format={estimatedUsd} />
 								</td>
+								{#if hasSecurity}
+									<td class="num">
+										{#if row.meanSecurityScore !== null}
+											{@const grade = securityGrade(row.meanSecurityScore)}
+											<span class="badge {securityBadgeTier(grade, row.meanSecurityScore)}">
+												{grade}
+											</span>
+											<strong>{securityScore(row.meanSecurityScore)}</strong>
+											{#if row.meanSecurityRawScore !== null && Math.round(row.meanSecurityRawScore) !== Math.round(row.meanSecurityScore)}
+												<span class="sd-sub">raw {Math.round(row.meanSecurityRawScore)}</span>
+											{/if}
+										{:else}
+											<span class="unavailable">unavailable</span>
+										{/if}
+									</td>
+								{/if}
 								<td class="num">{row.trials}</td>
 							</tr>
 						{:else}
 							<tr>
-								<td colspan="7" class="unavailable">No rows match "{query}".</td>
+								<td colspan={hasSecurity ? 8 : 7} class="unavailable">No rows match "{query}".</td>
 							</tr>
 						{/each}
 					</tbody>

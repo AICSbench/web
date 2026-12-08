@@ -2,7 +2,18 @@
 	import Link from '#lib/components/Link.svelte';
 	import Metric from '#lib/components/Metric.svelte';
 	import PageView from '#lib/components/PageView.svelte';
-	import { day, duration, percent, providerLabel, usd, versionChanged } from '#lib/format.ts';
+	import {
+		day,
+		duration,
+		percent,
+		providerLabel,
+		securityBadgeTier,
+		securityBreakdown,
+		securityGrade,
+		securityScore,
+		usd,
+		versionChanged
+	} from '#lib/format.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -13,6 +24,25 @@
 	const groups = $derived(run.groups);
 	const combinations = $derived(groups.reduce((count, group) => count + group.rows.length, 0));
 	const passedTrials = $derived(run.trials.filter((trial) => trial.status === 'passed').length);
+	const scoredTrials = $derived(
+		run.trials.filter(
+			(trial) =>
+				!trial.rate_limited && trial.security_score !== null && trial.security_score !== undefined
+		)
+	);
+	const hasSecurity = $derived(scoredTrials.length > 0);
+	const meanRunSecurity = $derived(
+		scoredTrials.length === 0
+			? null
+			: scoredTrials.reduce((sum, trial) => sum + (trial.security_score as number), 0) /
+					scoredTrials.length
+	);
+	const meanRunSecurityRaw = $derived.by(() => {
+		const raw = scoredTrials
+			.map((trial) => trial.security_raw_score)
+			.filter((value): value is number => value !== null && value !== undefined);
+		return raw.length === 0 ? null : raw.reduce((sum, value) => sum + value, 0) / raw.length;
+	});
 	const tokens = (n: number) => n.toLocaleString('en-US');
 	const meanTokens = (n: number) => tokens(Math.round(n));
 </script>
@@ -38,6 +68,21 @@
 				{/if}
 			</dd>
 		</div>
+		{#if meanRunSecurity !== null}
+			{@const runSecGrade = securityGrade(meanRunSecurity)}
+			<div class="kpi-card">
+				<dt>Mean security</dt>
+				<dd>
+					{securityScore(meanRunSecurity)}
+					<span class="badge {securityBadgeTier(runSecGrade, meanRunSecurity)}">{runSecGrade}</span>
+					<span class="kpi-sub">
+						{#if meanRunSecurityRaw !== null && Math.round(meanRunSecurityRaw) !== Math.round(meanRunSecurity)}raw
+							{Math.round(meanRunSecurityRaw)} ·
+						{/if}{scoredTrials.length}/{run.trials.length} scored
+					</span>
+				</dd>
+			</div>
+		{/if}
 		<div class="kpi-card">
 			<dt>Coverage</dt>
 			<dd>
@@ -135,6 +180,9 @@
 						<th scope="col" class="num">Pass rate</th>
 						<th scope="col" class="num">Mean agent time</th>
 						<th scope="col" class="num">Mean total tokens</th>
+						{#if hasSecurity}
+							<th scope="col" class="num">Mean security</th>
+						{/if}
 					</tr>
 				</thead>
 				{#each groups as group (group.stack)}
@@ -161,6 +209,23 @@
 									<Metric value={row.mean_total_tokens} format={meanTokens} />
 									<span class="sub">({row.token_samples}/{row.trials} recorded)</span>
 								</td>
+								{#if hasSecurity}
+									<td class="num">
+										{#if row.mean_security_score !== null}
+											{@const grade = securityGrade(row.mean_security_score)}
+											<span class="badge {securityBadgeTier(grade, row.mean_security_score)}">
+												{grade}
+											</span>
+											<strong>{securityScore(row.mean_security_score)}</strong>
+											{#if row.mean_security_raw_score !== null && Math.round(row.mean_security_raw_score) !== Math.round(row.mean_security_score)}
+												<span class="sub">(raw {Math.round(row.mean_security_raw_score)})</span>
+											{/if}
+											<span class="sub">({row.security_samples}/{row.trials} scored)</span>
+										{:else}
+											<span class="unavailable">unavailable</span>
+										{/if}
+									</td>
+								{/if}
 							</tr>
 						{/each}
 					</tbody>
@@ -206,6 +271,9 @@
 								<th scope="col">Stack</th>
 								<th scope="col" class="num">Agent time</th>
 								<th scope="col" class="num">Tests</th>
+								{#if hasSecurity}
+									<th scope="col" class="num">Security</th>
+								{/if}
 								<th scope="col" class="num">Tokens</th>
 								<th scope="col" class="num">Cost</th>
 							</tr>
@@ -256,6 +324,26 @@
 												unavailable
 											</span>{/if}
 									</td>
+									{#if hasSecurity}
+										{@const breakdown = securityBreakdown(trial)}
+										<td class="num">
+											{#if trial.security_score !== null && trial.security_score !== undefined}
+												{@const grade = trial.security_grade ?? securityGrade(trial.security_score)}
+												<span class="badge {securityBadgeTier(grade, trial.security_score)}">
+													{grade}
+												</span>
+												<strong>{securityScore(trial.security_score)}</strong>
+												{#if trial.security_raw_score !== null && trial.security_raw_score !== undefined && trial.security_raw_score !== trial.security_score}
+													<span class="sub">(raw {trial.security_raw_score})</span>
+												{/if}
+												{#if breakdown}
+													<br /><span class="sub nowrap">{breakdown}</span>
+												{/if}
+											{:else}
+												<span class="unavailable">unavailable</span>
+											{/if}
+										</td>
+									{/if}
 									<td class="num"><Metric value={trial.total_tokens} format={tokens} /></td>
 									<td class="num"><Metric value={trial.cost_usd} format={usd} /></td>
 								</tr>

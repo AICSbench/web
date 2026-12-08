@@ -17,6 +17,9 @@ export interface RunSummaryRow {
 	mean_agent_seconds: number | null;
 	token_samples: number;
 	mean_total_tokens: number | null;
+	security_samples: number;
+	mean_security_score: number | null;
+	mean_security_raw_score: number | null;
 }
 
 export interface RunStackGroup {
@@ -60,6 +63,22 @@ export function groupRunTrials(trials: TrialRow[]): RunStackGroup[] {
 					const tokens = combination
 						.map((trial) => trial.total_tokens)
 						.filter((total) => total !== null);
+					const securityScores = combination
+						.filter(
+							(trial) =>
+								!trial.rate_limited &&
+								trial.security_score !== null &&
+								trial.security_score !== undefined
+						)
+						.map((trial) => trial.security_score as number);
+					const securityRawScores = combination
+						.filter(
+							(trial) =>
+								!trial.rate_limited &&
+								trial.security_raw_score !== null &&
+								trial.security_raw_score !== undefined
+						)
+						.map((trial) => trial.security_raw_score as number);
 					return {
 						stack,
 						harness: combination[0].harness,
@@ -76,7 +95,17 @@ export function groupRunTrials(trials: TrialRow[]): RunStackGroup[] {
 						mean_total_tokens:
 							tokens.length === 0
 								? null
-								: tokens.reduce((sum, total) => sum + total, 0) / tokens.length
+								: tokens.reduce((sum, total) => sum + total, 0) / tokens.length,
+						security_samples: securityScores.length,
+						mean_security_score:
+							securityScores.length === 0
+								? null
+								: securityScores.reduce((sum, value) => sum + value, 0) / securityScores.length,
+						mean_security_raw_score:
+							securityRawScores.length === 0
+								? null
+								: securityRawScores.reduce((sum, value) => sum + value, 0) /
+									securityRawScores.length
 					};
 				})
 				.sort((a, b) => compareText(a.harness, b.harness) || compareText(a.model, b.model));

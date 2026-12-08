@@ -3,7 +3,14 @@
 	import Link from './Link.svelte';
 	import Metric from './Metric.svelte';
 	import SectionHeader from './SectionHeader.svelte';
-	import { duration, percent, providerLabel } from '#lib/format.ts';
+	import {
+		duration,
+		percent,
+		providerLabel,
+		securityBadgeTier,
+		securityGrade,
+		securityScore
+	} from '#lib/format.ts';
 	import { profileForRowValue } from '#lib/models/catalog.ts';
 	import type { Matrix, Section } from '#lib/types/export.ts';
 
@@ -81,6 +88,15 @@
 										{percent(cell.success_rate)}
 										<span class="sub">({cell.passed}/{cell.trials})</span><br />
 										<span class="sub"><Metric value={cell.mean_seconds} format={duration} /></span>
+										{#if cell.mean_security_score !== null && cell.mean_security_score !== undefined}
+											<br /><span
+												class="badge {securityBadgeTier(null, cell.mean_security_score)}"
+												title="Mean security score"
+											>
+												{securityGrade(cell.mean_security_score)}
+											</span>
+											<span class="sub">{securityScore(cell.mean_security_score)}</span>
+										{/if}
 										{#if cell.low_confidence}<br /><span
 												class="badge warn"
 												title="Fewer than 3 trials"

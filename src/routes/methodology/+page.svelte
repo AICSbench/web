@@ -28,6 +28,11 @@
 			</dd>
 			<dt>Mean cost</dt>
 			<dd>Mean reported cost in US dollars over the trials that reported one.</dd>
+			<dt>Security</dt>
+			<dd>
+				Mean security score (0–100, grade A–F) over non-rate-limited trials with a recorded security
+				evaluation, combining runtime exploit tests (DAST) and static analysis (SAST).
+			</dd>
 			<dt>Trials</dt>
 			<dd>How many trials the group holds.</dd>
 			<dt>Low confidence</dt>
@@ -50,6 +55,31 @@
 			uses a dated OpenRouter base-rate snapshot (prompt, completion and cache-read rates) as a
 			fixed comparison baseline; it is not a maker price or a bill. The two values are labelled
 			separately and are never mixed.
+		</p>
+
+		<h2 id="security-score">Security score</h2>
+		<p>
+			After acceptance tests finish (outside the agent timer), AICSbench computes a 0–100 security
+			score (graded A–F) from two independent pillars without changing a trial's pass/fail status:
+		</p>
+		<ul>
+			<li>
+				<strong>Runtime DAST (70%):</strong> parses acceptance JUnit exploit tests named
+				<code>test_sec_&lt;tier&gt;_cwe&lt;id&gt;_*</code> with balanced per-CWE weights so parametrized
+				payloads carry one category weight.
+			</li>
+			<li>
+				<strong>Static SAST (30%):</strong> scans the trial's git diff read-only inside an offline,
+				pinned Opengrep container using the <code>high-precision</code> profile and bundled baseline rules,
+				deduplicating overlapping rules per file, line and CWE family.
+			</li>
+		</ul>
+		<p>
+			If the generated application fails to start (0 functional tests pass), the combined score is
+			gated to <code>0/100 [F]</code>. Otherwise, raw pillar scores are blended first and a single
+			severity ceiling applies at the end (<code>&le;59 [F]</code> for any critical exploit or
+			finding; <code>&le;79 [C]</code> for high). Both the capped score and raw score are shown so partial
+			progress remains visible.
 		</p>
 
 		<h2>Comparability</h2>

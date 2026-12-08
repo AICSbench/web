@@ -547,6 +547,10 @@ def main() -> None:
     rows = load_rows()
     con = duckdb.connect()
     con.execute("CREATE TABLE trials AS SELECT * FROM read_json_auto(?)", [str(FIXTURE)])
+    cols = {row[0] for row in con.execute("DESCRIBE trials").fetchall()}
+    for col in ("security_score", "security_raw_score"):
+        if col not in cols:
+            con.execute(f"ALTER TABLE trials ADD COLUMN {col} DOUBLE")
     tested = test_single_comparisons(rows, con)
 
     columns, expected = matrix_input(rows, con)

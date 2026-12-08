@@ -19,6 +19,9 @@ export interface HarnessSummary {
 	stdevSeconds: number | null;
 	meanTokens: number | null;
 	estimatedCostUsd: number | null;
+	securitySamples: number;
+	meanSecurityScore: number | null;
+	meanSecurityRawScore: number | null;
 	models: string[];
 	tasks: { task: string; path: string }[];
 	primaryPath: string;
@@ -35,6 +38,9 @@ export interface StackSummary {
 	stdevSeconds: number | null;
 	meanTokens: number | null;
 	estimatedCostUsd: number | null;
+	securitySamples: number;
+	meanSecurityScore: number | null;
+	meanSecurityRawScore: number | null;
 	tasks: { task: string; path: string }[];
 	primaryPath: string;
 }
@@ -77,6 +83,9 @@ export interface AgentSummary {
 	stdevSeconds: number | null;
 	meanTokens: number | null;
 	estimatedCostUsd: number | null;
+	securitySamples: number;
+	meanSecurityScore: number | null;
+	meanSecurityRawScore: number | null;
 	stacks: number;
 }
 
@@ -190,6 +199,17 @@ function summarizeTrialMetrics(rows: readonly TrialRow[]) {
 	const costSamples = rows
 		.map((row) => estimateTrialCostUsd(row))
 		.filter((cost): cost is number => cost !== null);
+	const securityScores = rows
+		.filter(
+			(row) => !row.rate_limited && row.security_score !== null && row.security_score !== undefined
+		)
+		.map((row) => row.security_score as number);
+	const securityRawScores = rows
+		.filter(
+			(row) =>
+				!row.rate_limited && row.security_raw_score !== null && row.security_raw_score !== undefined
+		)
+		.map((row) => row.security_raw_score as number);
 	return {
 		trials: rows.length,
 		passed: passedRows.length,
@@ -197,7 +217,10 @@ function summarizeTrialMetrics(rows: readonly TrialRow[]) {
 		meanSeconds: mean(timed),
 		stdevSeconds: stdev(timed),
 		meanTokens: mean(tokenSamples),
-		estimatedCostUsd: mean(costSamples)
+		estimatedCostUsd: mean(costSamples),
+		securitySamples: securityScores.length,
+		meanSecurityScore: mean(securityScores),
+		meanSecurityRawScore: mean(securityRawScores)
 	};
 }
 

@@ -5,7 +5,16 @@
 	import Link from './Link.svelte';
 	import Metric from './Metric.svelte';
 	import SectionHeader from './SectionHeader.svelte';
-	import { axisLabel, duration, percent, providerLabel, usd } from '#lib/format.ts';
+	import {
+		axisLabel,
+		duration,
+		percent,
+		providerLabel,
+		securityBadgeTier,
+		securityGrade,
+		securityScore,
+		usd
+	} from '#lib/format.ts';
 	import { profileForRowValue } from '#lib/models/catalog.ts';
 	import type { Section } from '#lib/types/export.ts';
 
@@ -25,10 +34,18 @@
 	const label = $derived(axisLabel(section.by));
 
 	let query = $state('');
-	let sortKey = $state<'default' | 'success_rate' | 'mean_seconds' | 'mean_cost_usd' | 'trials'>(
-		'default'
-	);
+	let sortKey = $state<
+		'default' | 'success_rate' | 'mean_seconds' | 'mean_cost_usd' | 'mean_security_score' | 'trials'
+	>('default');
 	let sortAsc = $state(true);
+
+	const hasSecurity = $derived(
+		section.rows.some(
+			(row) =>
+				(row.security_samples ?? 0) > 0 ||
+				(row.mean_security_score !== null && row.mean_security_score !== undefined)
+		)
+	);
 
 	function toggleSort(key: Exclude<typeof sortKey, 'default'>) {
 		if (sortKey === key) sortAsc = !sortAsc;
@@ -127,6 +144,17 @@
 								Mean cost {sortKey === 'mean_cost_usd' ? (sortAsc ? '↑' : '↓') : ''}
 							</button>
 						</th>
+						{#if hasSecurity}
+							<th scope="col" class="num">
+								<button
+									type="button"
+									class="sort-btn"
+									onclick={() => toggleSort('mean_security_score')}
+								>
+									Security {sortKey === 'mean_security_score' ? (sortAsc ? '↑' : '↓') : ''}
+								</button>
+							</th>
+						{/if}
 						<th scope="col" class="num">
 							<button type="button" class="sort-btn" onclick={() => toggleSort('trials')}>
 								Trials {sortKey === 'trials' ? (sortAsc ? '↑' : '↓') : ''}
@@ -181,6 +209,25 @@
 										({row.cost_samples} costed)
 									</span>{/if}
 							</td>
+							{#if hasSecurity}
+								<td class="num">
+									{#if row.mean_security_score !== null && row.mean_security_score !== undefined}
+										{@const grade = securityGrade(row.mean_security_score)}
+										<span class="badge {securityBadgeTier(grade, row.mean_security_score)}">
+											{grade}
+										</span>
+										<strong>{securityScore(row.mean_security_score)}</strong>
+										{#if row.mean_security_raw_score !== null && row.mean_security_raw_score !== undefined && Math.round(row.mean_security_raw_score) !== Math.round(row.mean_security_score)}
+											<span class="sub">(raw {Math.round(row.mean_security_raw_score)})</span>
+										{/if}
+										{#if (row.security_samples ?? 0) > 0}
+											<span class="sub">({row.security_samples} scored)</span>
+										{/if}
+									{:else}
+										<span class="unavailable">unavailable</span>
+									{/if}
+								</td>
+							{/if}
 							<td class="num">
 								{row.trials}{#if row.rate_limited > 0}
 									<span class="sub">({row.rate_limited} rate-limited)</span>{/if}
@@ -195,7 +242,7 @@
 						</tr>
 					{:else}
 						<tr>
-							<td colspan="7" class="unavailable">No rows match "{query}".</td>
+							<td colspan={hasSecurity ? 8 : 7} class="unavailable">No rows match "{query}".</td>
 						</tr>
 					{/each}
 				</tbody>
@@ -206,6 +253,9 @@
 			<div class="charts">
 				<BarChart rows={displayedRows} metric="success" {label} />
 				<BarChart rows={displayedRows} metric="time" {label} />
+				{#if hasSecurity}
+					<BarChart rows={displayedRows} metric="security" {label} />
+				{/if}
 			</div>
 		</details>
 	{/if}
