@@ -3,7 +3,8 @@ import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 
 // SvelteKit 3 reads its configuration here; it no longer supports svelte.config.js.
-// BASE_PATH is "/web" on GitHub Pages (decision D2) and empty for local previews.
+// BASE_PATH is empty: the site is served at https://aicsbench.com/ (custom
+// domain, decision D2). A path such as "/web" only fits a github.io/<repo> URL.
 const base = process.env.BASE_PATH ?? '';
 if (base !== '' && !/^\/[^/].*[^/]$|^\/[^/]$/.test(base)) {
 	throw new Error(`BASE_PATH must start with "/" and not end with "/", got "${base}"`);

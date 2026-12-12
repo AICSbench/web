@@ -1,7 +1,7 @@
 # aicsbench/web
 
 The public website of [AICSbench](https://github.com/aicsbench/aicsbench), served at
-<https://aicsbench.github.io/web/>.
+<https://aicsbench.com/>.
 
 It is a SvelteKit app built with `adapter-static`. Every content page is prerendered to plain
 HTML from the site export that `aicsbench site export` writes, so the pages work without
@@ -32,7 +32,9 @@ EXPORT_DIR=/path/to/export pnpm build && pnpm preview
 The build validates the schema-backed export files (`export.json`, `data/trials.json`,
 `data/meta.json` and `pages.json`) against the export's own `schema/*.schema.json` and stops
 with the file and JSON path of the first problem. It refuses an `export_schema` other than 1.
-`BASE_PATH=/web` builds for the GitHub Pages path.
+`BASE_PATH` stays empty: the site is served at https://aicsbench.com/, a custom
+domain on GitHub Pages. A non-empty `BASE_PATH` (like `/web`) only fits a
+`github.io/<repo>` URL.
 
 ## Checks
 
