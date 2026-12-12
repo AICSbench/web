@@ -1,14 +1,27 @@
 <script lang="ts">
 	// Bars drawn as inline SVG, prerendered with the page. Each row's label and value are
 	// HTML text above its bar, so a long label wraps instead of running into the value.
-	import { duration, percent } from '#lib/format.ts';
+	import {
+		duration,
+		percent,
+		securityGrade,
+		securityRawDelta,
+		securityScore
+	} from '#lib/format.ts';
 	import type { Row } from '#lib/types/export.ts';
 
-	let { rows, metric, label }: { rows: Row[]; metric: 'success' | 'time'; label: string } =
-		$props();
+	let {
+		rows,
+		metric,
+		label
+	}: { rows: Row[]; metric: 'success' | 'time' | 'security'; label: string } = $props();
 
 	const title = $derived(
-		metric === 'success' ? `Success rate by ${label}` : `Mean agent time by ${label}, ± 1 SD`
+		metric === 'success'
+			? `Success rate by ${label}`
+			: metric === 'security'
+				? `Mean security score by ${label}`
+				: `Mean agent time by ${label}, ± 1 SD`
 	);
 
 	// Largest value on the time axis: mean plus one standard deviation.
@@ -17,12 +30,19 @@
 	);
 
 	function share(value: number): number {
-		const max = metric === 'success' ? 1 : timeMax;
+		const max = metric === 'success' ? 1 : metric === 'security' ? 100 : timeMax;
 		return max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0;
 	}
 
 	function text(row: Row): string {
 		if (metric === 'success') return `${percent(row.success_rate)} (${row.passed}/${row.trials})`;
+		if (metric === 'security') {
+			const score = row.mean_security_score;
+			if (score === null || score === undefined) return 'unavailable';
+			const rawDelta = securityRawDelta(score, row.mean_security_raw_score);
+			const rawPart = rawDelta !== null ? ` (raw ${rawDelta})` : '';
+			return `${securityScore(score)} [${securityGrade(score)}]${rawPart}`;
+		}
 		if (row.mean_seconds === null) return 'unavailable';
 		const sd = ` ± ${row.stdev_seconds === null ? 'SD unavailable' : duration(row.stdev_seconds)}`;
 		return `${duration(row.mean_seconds)}${sd}`;
@@ -36,7 +56,12 @@
 			<li>
 				<div class="head">
 					<span class="label">{row.value}</span>
-					<span class="value" class:missing={metric === 'time' && row.mean_seconds === null}>
+					<span
+						class="value"
+						class:missing={(metric === 'time' && row.mean_seconds === null) ||
+							(metric === 'security' &&
+								(row.mean_security_score === null || row.mean_security_score === undefined))}
+					>
 						{text(row)}
 					</span>
 				</div>
@@ -44,6 +69,17 @@
 					<rect class="track" x="0" y="1" width="100%" height="8" rx="4" />
 					{#if metric === 'success'}
 						<rect class="bar" x="0" y="1" width="{share(row.success_rate)}%" height="8" rx="4" />
+					{:else if metric === 'security'}
+						{#if row.mean_security_score !== null && row.mean_security_score !== undefined}
+							<rect
+								class="bar security"
+								x="0"
+								y="1"
+								width="{share(row.mean_security_score)}%"
+								height="8"
+								rx="4"
+							/>
+						{/if}
 					{:else if row.mean_seconds !== null}
 						<rect
 							class="bar time"
@@ -140,6 +176,10 @@
 
 	.bar.time {
 		fill: var(--bar-time);
+	}
+
+	.bar.security {
+		fill: var(--bar-security);
 	}
 
 	.whisker {

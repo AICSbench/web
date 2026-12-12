@@ -8,7 +8,11 @@
 		duration,
 		estimatedUsd,
 		percent,
-		providerLabel
+		providerLabel,
+		securityBadgeTier,
+		securityGrade,
+		securityRawDelta,
+		securityScore
 	} from '#lib/format.ts';
 	import type { PageProps } from './$types';
 
@@ -16,7 +20,8 @@
 
 	type Lens = 'agents' | 'harnesses' | 'stacks';
 	type Tier = 'verified' | 'community';
-	type SortKey = 'passRate' | 'meanSeconds' | 'meanTokens' | 'estimatedCostUsd' | 'trials';
+	type SortKey =
+		'passRate' | 'meanSeconds' | 'meanTokens' | 'estimatedCostUsd' | 'meanSecurityScore' | 'trials';
 
 	let activeTier = $state<Tier>('verified');
 	const activePool = $derived(
@@ -75,7 +80,7 @@
 		if (sortKey === key) sortAsc = !sortAsc;
 		else {
 			sortKey = key;
-			sortAsc = key !== 'passRate' && key !== 'trials';
+			sortAsc = key !== 'passRate' && key !== 'trials' && key !== 'meanSecurityScore';
 		}
 	}
 
@@ -111,6 +116,9 @@
 		meanTokens: number | null;
 		estimatedCostUsd: number | null;
 		pricedTrials: number;
+		meanSecurityScore: number | null;
+		meanSecurityRawScore: number | null;
+		securitySamples: number;
 		lowConfidence: boolean;
 	}
 
@@ -129,6 +137,9 @@
 				meanTokens: h.meanTokens,
 				estimatedCostUsd: h.estimatedCostUsd,
 				pricedTrials: h.pricedTrials,
+				meanSecurityScore: h.meanSecurityScore,
+				meanSecurityRawScore: h.meanSecurityRawScore,
+				securitySamples: h.securitySamples,
 				lowConfidence: h.trials < 3
 			}));
 		}
@@ -146,6 +157,9 @@
 				meanTokens: s.meanTokens,
 				estimatedCostUsd: s.estimatedCostUsd,
 				pricedTrials: s.pricedTrials,
+				meanSecurityScore: s.meanSecurityScore,
+				meanSecurityRawScore: s.meanSecurityRawScore,
+				securitySamples: s.securitySamples,
 				lowConfidence: s.trials < 3
 			}));
 		}
@@ -167,9 +181,14 @@
 			meanTokens: a.meanTokens,
 			estimatedCostUsd: a.estimatedCostUsd,
 			pricedTrials: a.pricedTrials,
+			meanSecurityScore: a.meanSecurityScore,
+			meanSecurityRawScore: a.meanSecurityRawScore,
+			securitySamples: a.securitySamples,
 			lowConfidence: a.trials < 3
 		}));
 	});
+
+	const hasSecurity = $derived(rawRows.some((row) => row.securitySamples > 0));
 
 	const displayedRows = $derived.by(() => {
 		const q = query.trim().toLowerCase();
@@ -445,6 +464,17 @@
 									Est. API cost {sortKey === 'estimatedCostUsd' ? (sortAsc ? '↑' : '↓') : ''}
 								</button>
 							</th>
+							{#if hasSecurity}
+								<th scope="col" class="num">
+									<button
+										type="button"
+										class="sort-btn"
+										onclick={() => toggleSort('meanSecurityScore')}
+									>
+										Security {sortKey === 'meanSecurityScore' ? (sortAsc ? '↑' : '↓') : ''}
+									</button>
+								</th>
+							{/if}
 							<th scope="col" class="num">
 								<button type="button" class="sort-btn" onclick={() => toggleSort('trials')}>
 									Trials {sortKey === 'trials' ? (sortAsc ? '↑' : '↓') : ''}
@@ -512,11 +542,33 @@
 									<Metric value={row.estimatedCostUsd} format={estimatedUsd} />
 									<span class="sd-sub">{row.pricedTrials}/{row.trials} priced</span>
 								</td>
+								{#if hasSecurity}
+									<td class="num">
+										{#if row.meanSecurityScore !== null}
+											{@const grade = securityGrade(row.meanSecurityScore)}
+											{@const rawDelta = securityRawDelta(
+												row.meanSecurityScore,
+												row.meanSecurityRawScore
+											)}
+											<span class="badge {securityBadgeTier(grade, row.meanSecurityScore)}">
+												{grade}
+											</span>
+											<strong>{securityScore(row.meanSecurityScore)}</strong>
+											<span class="sd-sub">
+												{#if rawDelta !== null}raw {rawDelta} ·
+												{/if}{row.securitySamples}/{row.trials}
+												scored
+											</span>
+										{:else}
+											<span class="unavailable">unavailable</span>
+										{/if}
+									</td>
+								{/if}
 								<td class="num">{row.trials}</td>
 							</tr>
 						{:else}
 							<tr>
-								<td colspan="7" class="unavailable">No rows match "{query}".</td>
+								<td colspan={hasSecurity ? 8 : 7} class="unavailable">No rows match "{query}".</td>
 							</tr>
 						{/each}
 					</tbody>

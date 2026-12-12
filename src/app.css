@@ -17,11 +17,15 @@
 	--accent-border: #dbeafe;
 	--bar: #10b981;
 	--bar-time: #6366f1;
+	--bar-security: #0284c7;
 	--whisker: #334155;
 	--track: #e2e8f0;
 	--warn-bg: #fef9c3;
 	--warn-text: #854d0e;
 	--warn-border: #fde047;
+	--danger-bg: #fee2e2;
+	--danger-text: #991b1b;
+	--danger-border: #fecaca;
 	--community-bg: #f3e8ff;
 	--community-text: #6b21a8;
 	--community-border: #e9d5ff;
@@ -66,11 +70,15 @@
 		--accent-border: rgb(59 130 246 / 28%);
 		--bar: #10b981;
 		--bar-time: #818cf8;
+		--bar-security: #38bdf8;
 		--whisker: #cbd5e1;
 		--track: #1e293b;
 		--warn-bg: rgb(180 83 9 / 22%);
 		--warn-text: #fde68a;
 		--warn-border: rgb(245 158 11 / 30%);
+		--danger-bg: rgb(153 27 27 / 32%);
+		--danger-text: #fca5a5;
+		--danger-border: rgb(239 68 68 / 32%);
 		--community-bg: rgb(107 33 168 / 26%);
 		--community-text: #e9d5ff;
 		--community-border: rgb(168 85 247 / 30%);
@@ -292,6 +300,11 @@ dd code {
 .badge.warn {
 	background: var(--warn-bg);
 	color: var(--warn-text);
+}
+
+.badge.danger {
+	background: var(--danger-bg);
+	color: var(--danger-text);
 }
 
 .btn {

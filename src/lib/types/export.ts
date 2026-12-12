@@ -98,6 +98,9 @@ export interface Row {
 	cost_samples: number;
 	low_confidence: boolean;
 	success_rate: number;
+	mean_security_score?: number | null;
+	mean_security_raw_score?: number | null;
+	security_samples?: number;
 }
 /**
  * ``comparison.compare_matrix``: used by the ``/leaderboard/`` page.
@@ -196,6 +199,21 @@ export interface TrialRow {
 	provider?: string | null;
 	endpoint_host?: string | null;
 	framework_version_changed?: boolean | null;
+	security_score?: number | null;
+	security_raw_score?: number | null;
+	security_grade?: string | null;
+	dast_score?: number | null;
+	dast_raw_score?: number | null;
+	dast_cwes_passed?: number | null;
+	dast_cwes_total?: number | null;
+	dast_critical?: number | null;
+	dast_high?: number | null;
+	sast_score?: number | null;
+	sast_raw_score?: number | null;
+	sast_critical?: number | null;
+	sast_high?: number | null;
+	sast_medium?: number | null;
+	sast_low?: number | null;
 	verified: boolean;
 	logs_available: boolean;
 	suite_sha256: string;

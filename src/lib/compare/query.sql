@@ -86,6 +86,15 @@ SELECT
       AND cost_availability = 'available'
       AND cost_usd IS NOT NULL
   ) AS cost_samples,
+  avg(CAST(security_score AS DOUBLE)) FILTER (
+    WHERE NOT rate_limited AND security_score IS NOT NULL
+  ) AS mean_security_score,
+  avg(CAST(security_raw_score AS DOUBLE)) FILTER (
+    WHERE NOT rate_limited AND security_raw_score IS NOT NULL
+  ) AS mean_security_raw_score,
+  count(security_score) FILTER (
+    WHERE NOT rate_limited AND security_score IS NOT NULL
+  ) AS security_samples,
   (count(*) < $min_trials) AS low_confidence
 FROM selected
 GROUP BY {{group_by}}

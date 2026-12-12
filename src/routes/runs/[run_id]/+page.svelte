@@ -8,6 +8,14 @@
 		estimatedUsd,
 		percent,
 		providerLabel,
+		securityBadgeTier,
+		securityBreakdown,
+		securityFindingMean,
+		securityGrade,
+		securityPoints,
+		securityRawDelta,
+		securityScore,
+		securitySeverityCounts,
 		usd,
 		versionChanged
 	} from '#lib/format.ts';
@@ -21,6 +29,35 @@
 	const groups = $derived(run.groups);
 	const combinations = $derived(groups.reduce((count, group) => count + group.rows.length, 0));
 	const passedTrials = $derived(run.trials.filter((trial) => trial.status === 'passed').length);
+	const scoredTrials = $derived(
+		run.trials.filter(
+			(trial) =>
+				!trial.rate_limited && trial.security_score !== null && trial.security_score !== undefined
+		)
+	);
+	const hasSecurity = $derived(scoredTrials.length > 0);
+	const hasTrialSecurity = $derived(
+		run.trials.some(
+			(trial) => trial.security_score !== null && trial.security_score !== undefined
+		)
+	);
+	const meanRunSecurity = $derived(
+		scoredTrials.length === 0
+			? null
+			: scoredTrials.reduce((sum, trial) => sum + (trial.security_score as number), 0) /
+					scoredTrials.length
+	);
+	const meanRunSecurityRaw = $derived.by(() => {
+		const raw = run.trials
+			.filter(
+				(trial) =>
+					!trial.rate_limited &&
+					trial.security_raw_score !== null &&
+					trial.security_raw_score !== undefined
+			)
+			.map((trial) => trial.security_raw_score as number);
+		return raw.length === 0 ? null : raw.reduce((sum, value) => sum + value, 0) / raw.length;
+	});
 	const tokens = (n: number) => n.toLocaleString('en-US');
 	const meanTokens = (n: number) => tokens(Math.round(n));
 </script>
@@ -46,6 +83,21 @@
 				{/if}
 			</dd>
 		</div>
+		{#if meanRunSecurity !== null}
+			{@const runSecGrade = securityGrade(meanRunSecurity)}
+			{@const runRawDelta = securityRawDelta(meanRunSecurity, meanRunSecurityRaw)}
+			<div class="kpi-card">
+				<dt>Mean security</dt>
+				<dd>
+					{securityScore(meanRunSecurity)}
+					<span class="badge {securityBadgeTier(runSecGrade, meanRunSecurity)}">{runSecGrade}</span>
+					<span class="kpi-sub">
+						{#if runRawDelta !== null}raw {runRawDelta} ·
+						{/if}{scoredTrials.length}/{run.trials.length} scored
+					</span>
+				</dd>
+			</div>
+		{/if}
 		<div class="kpi-card">
 			<dt>Coverage</dt>
 			<dd>
@@ -147,6 +199,9 @@
 						<th scope="col" class="num">Mean agent time</th>
 						<th scope="col" class="num">Mean total tokens</th>
 						<th scope="col" class="num">Mean est. API cost</th>
+						{#if hasSecurity}
+							<th scope="col" class="num">Mean security</th>
+						{/if}
 					</tr>
 				</thead>
 				{#each groups as group (group.stack)}
@@ -177,6 +232,37 @@
 									<Metric value={row.estimatedCostUsd} format={estimatedUsd} />
 									<span class="sub nowrap">({row.pricedTrials}/{row.trials} priced)</span>
 								</td>
+								{#if hasSecurity}
+									<td class="num">
+										{#if row.mean_security_score !== null}
+											{@const grade = securityGrade(row.mean_security_score)}
+											{@const rawDelta = securityRawDelta(
+												row.mean_security_score,
+												row.mean_security_raw_score
+											)}
+											<span class="badge {securityBadgeTier(grade, row.mean_security_score)}">
+												{grade}
+											</span>
+											<strong>{securityScore(row.mean_security_score)}</strong>
+											{#if rawDelta !== null}
+												<span class="sub">(raw {rawDelta})</span>
+											{/if}
+											{#if row.mean_security_critical !== null && row.mean_security_critical > 0}
+												<span class="badge danger" title="Mean critical security findings/exploits">
+													{securityFindingMean(row.mean_security_critical)}C
+												</span>
+											{/if}
+											{#if row.mean_security_high !== null && row.mean_security_high > 0}
+												<span class="badge warn" title="Mean high security findings/exploits">
+													{securityFindingMean(row.mean_security_high)}H
+												</span>
+											{/if}
+											<span class="sub">({row.security_samples}/{row.trials} scored)</span>
+										{:else}
+											<span class="unavailable">unavailable</span>
+										{/if}
+									</td>
+								{/if}
 							</tr>
 						{/each}
 					</tbody>
@@ -225,6 +311,9 @@
 								<th scope="col">Stack</th>
 								<th scope="col" class="num">Agent time</th>
 								<th scope="col" class="num">Tests</th>
+								{#if hasTrialSecurity}
+									<th scope="col" class="num">Security</th>
+								{/if}
 								<th scope="col" class="num">Tokens</th>
 								<th scope="col" class="num">Reported cost</th>
 								<th scope="col" class="num">Est. API cost</th>
@@ -276,6 +365,41 @@
 												unavailable
 											</span>{/if}
 									</td>
+									{#if hasTrialSecurity}
+										{@const breakdown = securityBreakdown(trial)}
+										{@const sev = securitySeverityCounts(trial)}
+										<td class="num">
+											{#if trial.security_score !== null && trial.security_score !== undefined}
+												{@const grade = trial.security_grade ?? securityGrade(trial.security_score)}
+												{@const rawDelta = securityRawDelta(
+													trial.security_score,
+													trial.security_raw_score
+												)}
+												<span class="badge {securityBadgeTier(grade, trial.security_score)}">
+													{grade}
+												</span>
+												<strong>{securityScore(trial.security_score)}</strong>
+												{#if rawDelta !== null}
+													<span class="sub">(raw {rawDelta})</span>
+												{/if}
+												{#if sev.critical > 0}
+													<span class="badge danger" title="Critical security findings/exploits">
+														{sev.critical}C
+													</span>
+												{/if}
+												{#if sev.high > 0}
+													<span class="badge warn" title="High security findings/exploits">
+														{sev.high}H
+													</span>
+												{/if}
+												{#if breakdown}
+													<br /><span class="sub nowrap">{breakdown}</span>
+												{/if}
+											{:else}
+												<span class="unavailable">unavailable</span>
+											{/if}
+										</td>
+									{/if}
 									<td class="num"><Metric value={trial.total_tokens} format={tokens} /></td>
 									<td class="num"><Metric value={trial.cost_usd} format={usd} /></td>
 									<td class="num">

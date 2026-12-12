@@ -145,6 +145,14 @@ async function createData(): Promise<CompareData> {
 		verified: arrow.vectorFromArray(
 			rows.map((row) => row.verified),
 			new arrow.Bool()
+		),
+		security_score: arrow.vectorFromArray(
+			rows.map((row) => row.security_score ?? null),
+			new arrow.Float64()
+		),
+		security_raw_score: arrow.vectorFromArray(
+			rows.map((row) => row.security_raw_score ?? null),
+			new arrow.Float64()
 		)
 	});
 	await conn.insertArrowTable(table, { name: 'trials', create: true });
@@ -173,7 +181,9 @@ const COMPARE_SCHEMA = new arrow.Schema([
 	new arrow.Field('submitted_at', new arrow.Utf8()),
 	new arrow.Field('max_repairs', new arrow.Int32()),
 	new arrow.Field('max_parallel', new arrow.Int32()),
-	new arrow.Field('verified', new arrow.Bool())
+	new arrow.Field('verified', new arrow.Bool()),
+	new arrow.Field('security_score', new arrow.Float64()),
+	new arrow.Field('security_raw_score', new arrow.Float64())
 ]);
 
 interface QueryParams {
@@ -240,7 +250,10 @@ function toRow(record: Record<string, unknown>): CompareRow {
 		mean_cost_usd: number(record.mean_cost_usd),
 		cost_samples: Number(record.cost_samples),
 		low_confidence: Boolean(record.low_confidence),
-		success_rate: trials === 0 ? 0 : passed / trials
+		success_rate: trials === 0 ? 0 : passed / trials,
+		mean_security_score: number(record.mean_security_score),
+		mean_security_raw_score: number(record.mean_security_raw_score),
+		security_samples: Number(record.security_samples ?? 0)
 	};
 }
 
