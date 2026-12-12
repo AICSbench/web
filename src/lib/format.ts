@@ -116,6 +116,13 @@ export function securityPoints(value: number): string {
 	return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
 }
 
+/** 0.048 -> "<0.1", 0.2 -> "0.2", 2 -> "2". Preserves small positive finding means. */
+export function securityFindingMean(value: number): string {
+	const rounded = Math.round(value * 10) / 10;
+	if (value > 0 && rounded === 0) return '<0.1';
+	return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+}
+
 /** 59 -> "59/100", 85.4 -> "85.4/100". */
 export function securityScore(value: number): string {
 	return `${securityPoints(value)}/100`;

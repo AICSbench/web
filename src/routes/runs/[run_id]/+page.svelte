@@ -10,6 +10,7 @@
 		providerLabel,
 		securityBadgeTier,
 		securityBreakdown,
+		securityFindingMean,
 		securityGrade,
 		securityPoints,
 		securityRawDelta,
@@ -35,6 +36,11 @@
 		)
 	);
 	const hasSecurity = $derived(scoredTrials.length > 0);
+	const hasTrialSecurity = $derived(
+		run.trials.some(
+			(trial) => trial.security_score !== null && trial.security_score !== undefined
+		)
+	);
 	const meanRunSecurity = $derived(
 		scoredTrials.length === 0
 			? null
@@ -243,12 +249,12 @@
 											{/if}
 											{#if row.mean_security_critical !== null && row.mean_security_critical > 0}
 												<span class="badge danger" title="Mean critical security findings/exploits">
-													{securityPoints(row.mean_security_critical)}C
+													{securityFindingMean(row.mean_security_critical)}C
 												</span>
 											{/if}
 											{#if row.mean_security_high !== null && row.mean_security_high > 0}
 												<span class="badge warn" title="Mean high security findings/exploits">
-													{securityPoints(row.mean_security_high)}H
+													{securityFindingMean(row.mean_security_high)}H
 												</span>
 											{/if}
 											<span class="sub">({row.security_samples}/{row.trials} scored)</span>
@@ -305,7 +311,7 @@
 								<th scope="col">Stack</th>
 								<th scope="col" class="num">Agent time</th>
 								<th scope="col" class="num">Tests</th>
-								{#if hasSecurity}
+								{#if hasTrialSecurity}
 									<th scope="col" class="num">Security</th>
 								{/if}
 								<th scope="col" class="num">Tokens</th>
@@ -359,7 +365,7 @@
 												unavailable
 											</span>{/if}
 									</td>
-									{#if hasSecurity}
+									{#if hasTrialSecurity}
 										{@const breakdown = securityBreakdown(trial)}
 										{@const sev = securitySeverityCounts(trial)}
 										<td class="num">
