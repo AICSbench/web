@@ -30,10 +30,10 @@
 			<dd>
 				Cached input tokens divided by input tokens, each summed over the trials that reported both
 				counts, so a long trial weighs more than a short one. The benchmark records every harness's
-				input as all input tokens, of which some were cached, so the share means the same for each
-				harness. What counts as cached is what the harness reports; some include cache writes as
-				well as cache reads. A trial with no counts, zero input, or more cached than input tokens is
-				left out.
+				input as all input tokens, of which some were cached, so every harness shares the same
+				denominator. What counts as cached still varies: it is what the harness reports, and some
+				include cache writes as well as cache reads, so compare shares across harnesses with care. A
+				trial with no counts, zero input, or more cached than input tokens is left out.
 			</dd>
 			<dt>Repairs</dt>
 			<dd>
