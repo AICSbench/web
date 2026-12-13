@@ -142,6 +142,27 @@ describe('groupRunTrials', () => {
 		expect(group.rows[1]).toMatchObject({ trials: 1, token_samples: 0, mean_total_tokens: null });
 	});
 
+	it('averages security scores across passed and failed trials, excluding rate-limited ones', () => {
+		const [group] = groupRunTrials([
+			trial({ status: 'passed', security_score: 90, security_raw_score: 90 }),
+			trial({ status: 'failed', security_score: 50, security_raw_score: 80 }),
+			trial({
+				status: 'failed',
+				rate_limited: true,
+				security_score: 0,
+				security_raw_score: 0
+			}),
+			trial({ status: 'failed' })
+		]);
+
+		expect(group.rows[0]).toMatchObject({
+			trials: 4,
+			security_samples: 2,
+			mean_security_score: 70,
+			mean_security_raw_score: 85
+		});
+	});
+
 	it('returns no groups for a run without trials', () => {
 		expect(groupRunTrials([])).toEqual([]);
 	});

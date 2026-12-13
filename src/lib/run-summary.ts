@@ -20,6 +20,11 @@ export interface RunSummaryRow {
 	mean_total_tokens: number | null;
 	estimatedCostUsd: number | null;
 	pricedTrials: number;
+	security_samples: number;
+	mean_security_score: number | null;
+	mean_security_raw_score: number | null;
+	mean_security_critical: number | null;
+	mean_security_high: number | null;
 }
 
 export interface RunStackGroup {
@@ -63,6 +68,38 @@ export function groupRunTrials(trials: TrialRow[]): RunStackGroup[] {
 					const tokens = combination
 						.map((trial) => trial.total_tokens)
 						.filter((total) => total !== null);
+					const securityScores = combination
+						.filter(
+							(trial) =>
+								!trial.rate_limited &&
+								trial.security_score !== null &&
+								trial.security_score !== undefined
+						)
+						.map((trial) => trial.security_score as number);
+					const securityRawScores = combination
+						.filter(
+							(trial) =>
+								!trial.rate_limited &&
+								trial.security_raw_score !== null &&
+								trial.security_raw_score !== undefined
+						)
+						.map((trial) => trial.security_raw_score as number);
+					const securityCriticalCounts = combination
+						.filter(
+							(trial) =>
+								!trial.rate_limited &&
+								((trial.dast_critical !== null && trial.dast_critical !== undefined) ||
+									(trial.sast_critical !== null && trial.sast_critical !== undefined))
+						)
+						.map((trial) => (trial.dast_critical ?? 0) + (trial.sast_critical ?? 0));
+					const securityHighCounts = combination
+						.filter(
+							(trial) =>
+								!trial.rate_limited &&
+								((trial.dast_high !== null && trial.dast_high !== undefined) ||
+									(trial.sast_high !== null && trial.sast_high !== undefined))
+						)
+						.map((trial) => (trial.dast_high ?? 0) + (trial.sast_high ?? 0));
 					return {
 						stack,
 						harness: combination[0].harness,
@@ -80,7 +117,27 @@ export function groupRunTrials(trials: TrialRow[]): RunStackGroup[] {
 							tokens.length === 0
 								? null
 								: tokens.reduce((sum, total) => sum + total, 0) / tokens.length,
-						...summarizeEstimatedCost(combination.map(estimateTrialCostUsd))
+						...summarizeEstimatedCost(combination.map(estimateTrialCostUsd)),
+						security_samples: securityScores.length,
+						mean_security_score:
+							securityScores.length === 0
+								? null
+								: securityScores.reduce((sum, value) => sum + value, 0) / securityScores.length,
+						mean_security_raw_score:
+							securityRawScores.length === 0
+								? null
+								: securityRawScores.reduce((sum, value) => sum + value, 0) /
+									securityRawScores.length,
+						mean_security_critical:
+							securityCriticalCounts.length === 0
+								? null
+								: securityCriticalCounts.reduce((sum, value) => sum + value, 0) /
+									securityCriticalCounts.length,
+						mean_security_high:
+							securityHighCounts.length === 0
+								? null
+								: securityHighCounts.reduce((sum, value) => sum + value, 0) /
+									securityHighCounts.length
 					};
 				})
 				.sort((a, b) => compareText(a.harness, b.harness) || compareText(a.model, b.model));

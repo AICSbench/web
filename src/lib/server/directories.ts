@@ -20,6 +20,9 @@ export interface HarnessSummary {
 	meanTokens: number | null;
 	estimatedCostUsd: number | null;
 	pricedTrials: number;
+	securitySamples: number;
+	meanSecurityScore: number | null;
+	meanSecurityRawScore: number | null;
 	models: string[];
 	tasks: { task: string; path: string }[];
 	primaryPath: string;
@@ -37,6 +40,9 @@ export interface StackSummary {
 	meanTokens: number | null;
 	estimatedCostUsd: number | null;
 	pricedTrials: number;
+	securitySamples: number;
+	meanSecurityScore: number | null;
+	meanSecurityRawScore: number | null;
 	tasks: { task: string; path: string }[];
 	primaryPath: string;
 }
@@ -82,6 +88,9 @@ export interface AgentSummary {
 	meanTokens: number | null;
 	estimatedCostUsd: number | null;
 	pricedTrials: number;
+	securitySamples: number;
+	meanSecurityScore: number | null;
+	meanSecurityRawScore: number | null;
 	stacks: number;
 }
 
@@ -199,6 +208,17 @@ function summarizeTrialMetrics(rows: readonly TrialRow[]) {
 	const tokenSamples = rows
 		.filter((row) => row.total_tokens !== null && row.total_tokens !== undefined)
 		.map((row) => row.total_tokens as number);
+	const securityScores = rows
+		.filter(
+			(row) => !row.rate_limited && row.security_score !== null && row.security_score !== undefined
+		)
+		.map((row) => row.security_score as number);
+	const securityRawScores = rows
+		.filter(
+			(row) =>
+				!row.rate_limited && row.security_raw_score !== null && row.security_raw_score !== undefined
+		)
+		.map((row) => row.security_raw_score as number);
 	return {
 		trials: rows.length,
 		passed: passedRows.length,
@@ -206,7 +226,10 @@ function summarizeTrialMetrics(rows: readonly TrialRow[]) {
 		meanSeconds: mean(timed),
 		stdevSeconds: stdev(timed),
 		meanTokens: mean(tokenSamples),
-		...summarizeEstimatedCost(rows.map(estimateTrialCostUsd))
+		...summarizeEstimatedCost(rows.map(estimateTrialCostUsd)),
+		securitySamples: securityScores.length,
+		meanSecurityScore: mean(securityScores),
+		meanSecurityRawScore: mean(securityRawScores)
 	};
 }
 

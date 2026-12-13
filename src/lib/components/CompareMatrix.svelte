@@ -3,7 +3,15 @@
 	// Each column is its own comparison; a refused column is left out of every
 	// overall and of the coverage count.
 	import Metric from './Metric.svelte';
-	import { duration, percent, providerLabel } from '#lib/format.ts';
+	import {
+		duration,
+		percent,
+		providerLabel,
+		securityBadgeTier,
+		securityGrade,
+		securityRawDelta,
+		securityScore
+	} from '#lib/format.ts';
 	import type { MatrixColumnView, MatrixRowView } from '#lib/compare/types.ts';
 
 	let {
@@ -83,6 +91,23 @@
 										<a href={columns[index].href}>{percent(cell.success_rate)}</a>
 										<span class="sub">({cell.passed}/{cell.trials})</span><br />
 										<span class="sub"><Metric value={cell.mean_seconds} format={duration} /></span>
+										{#if cell.mean_security_score !== null && cell.mean_security_score !== undefined}
+											{@const rawDelta = securityRawDelta(
+												cell.mean_security_score,
+												cell.mean_security_raw_score
+											)}
+											<br /><span
+												class="badge {securityBadgeTier(null, cell.mean_security_score)}"
+												title="Mean security score"
+											>
+												{securityGrade(cell.mean_security_score)}
+											</span>
+											<span class="sub">
+												{securityScore(cell.mean_security_score)}{#if rawDelta !== null}
+													(raw {rawDelta}){/if}{#if (cell.security_samples ?? 0) > 0}
+													({cell.security_samples} scored){/if}
+											</span>
+										{/if}
 										{#if cell.low_confidence}<br /><span
 												class="badge warn"
 												title="Fewer than 3 trials"

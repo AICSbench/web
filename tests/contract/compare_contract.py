@@ -259,7 +259,19 @@ def expected_rows(trials: list[TrialResult], dimensions: list[str]) -> list[dict
     ]
 
 
-FLOAT_FIELDS = {"mean_seconds", "stdev_seconds", "mean_cost_usd", "success_rate"}
+FLOAT_FIELDS = {
+    "mean_seconds",
+    "stdev_seconds",
+    "mean_cost_usd",
+    "success_rate",
+    "mean_security_score",
+    "mean_security_raw_score",
+}
+SECURITY_FIELDS = [
+    "mean_security_score",
+    "mean_security_raw_score",
+    "security_samples",
+]
 FIELDS = [
     "value",
     "trials",
@@ -287,7 +299,11 @@ def assert_rows(actual: list[dict[str, Any]], expected: list[dict[str, Any]], la
     if len(actual) != len(expected):
         raise AssertionError(f"{label}: {len(actual)} rows, expected {len(expected)}")
     for index, (got, want) in enumerate(zip(actual, expected, strict=True)):
-        for field in FIELDS:
+        for field in SECURITY_FIELDS:
+            if field not in got:
+                raise AssertionError(f"{label}: row {index} missing SQL security field {field}")
+        fields = FIELDS + ([*SECURITY_FIELDS] if "mean_security_score" in want else [])
+        for field in fields:
             if not equal_value(got[field], want[field]):
                 raise AssertionError(
                     f"{label}: row {index} field {field}: {got[field]!r}, expected {want[field]!r}"
@@ -543,11 +559,110 @@ def assert_matrix(actual: list[dict[str, Any]], expected: list[dict[str, Any]]) 
                 )
 
 
+def test_security_aggregation(rows: list[dict[str, Any]]) -> None:
+    """Verify query.sql security averaging, rate-limit exclusion, and sample counts."""
+    template = next(
+        row
+        for row in rows
+        if row["task"] == "auth-api" and row["verified"] and not row["rate_limited"]
+    )
+    synthetic = [
+        {
+            **template,
+            "trial_id": "sec-1",
+            "harness": "codex",
+            "status": "passed",
+            "rate_limited": False,
+            "security_score": 90,
+            "security_raw_score": 90,
+        },
+        {
+            **template,
+            "trial_id": "sec-2",
+            "harness": "codex",
+            "status": "failed",
+            "rate_limited": False,
+            "security_score": 50,
+            "security_raw_score": 80,
+        },
+        {
+            **template,
+            "trial_id": "sec-3",
+            "harness": "codex",
+            "status": "rate_limited",
+            "rate_limited": True,
+            "security_score": 0,
+            "security_raw_score": 0,
+        },
+        {
+            **template,
+            "trial_id": "sec-4",
+            "harness": "codex",
+            "status": "passed",
+            "rate_limited": False,
+            "security_score": None,
+            "security_raw_score": None,
+        },
+        {
+            **template,
+            "trial_id": "sec-legacy",
+            "harness": "claude",
+            "status": "passed",
+            "rate_limited": False,
+            "security_score": None,
+            "security_raw_score": None,
+        },
+    ]
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as handle:
+        json.dump(synthetic, handle)
+        temp_path = handle.name
+    try:
+        con = duckdb.connect()
+        con.execute("CREATE TABLE trials AS SELECT * FROM read_json_auto(?)", [temp_path])
+        for include_rl in (False, True):
+            got = {
+                row["value"]: row
+                for row in run_sql(
+                    con,
+                    ["harness"],
+                    template["task"],
+                    template["task_version"],
+                    base_filters(include_rate_limited=include_rl),
+                )
+            }
+            codex = got["codex"]
+            if not (
+                equal_value(codex["mean_security_score"], 70.0)
+                and equal_value(codex["mean_security_raw_score"], 85.0)
+                and codex["security_samples"] == 2
+            ):
+                raise AssertionError(
+                    f"security aggregation (include_rl={include_rl}): got "
+                    f"score={codex['mean_security_score']!r}, "
+                    f"raw={codex['mean_security_raw_score']!r}, "
+                    f"samples={codex['security_samples']!r}; expected 70.0, 85.0, 2"
+                )
+            claude = got["claude"]
+            if (
+                claude["mean_security_score"] is not None
+                or claude["mean_security_raw_score"] is not None
+                or claude["security_samples"] != 0
+            ):
+                raise AssertionError(f"legacy unscored group expected nulls/0, got {claude!r}")
+    finally:
+        Path(temp_path).unlink(missing_ok=True)
+
+
 def main() -> None:
     rows = load_rows()
     con = duckdb.connect()
     con.execute("CREATE TABLE trials AS SELECT * FROM read_json_auto(?)", [str(FIXTURE)])
+    cols = {row[0] for row in con.execute("DESCRIBE trials").fetchall()}
+    for col in ("security_score", "security_raw_score"):
+        if col not in cols:
+            con.execute(f"ALTER TABLE trials ADD COLUMN {col} DOUBLE")
     tested = test_single_comparisons(rows, con)
+    test_security_aggregation(rows)
 
     columns, expected = matrix_input(rows, con)
     with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as handle:
