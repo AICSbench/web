@@ -12,7 +12,6 @@
 		securityBreakdown,
 		securityFindingMean,
 		securityGrade,
-		securityPoints,
 		securityRawDelta,
 		securityScore,
 		securitySeverityCounts,
@@ -37,9 +36,7 @@
 	);
 	const hasSecurity = $derived(scoredTrials.length > 0);
 	const hasTrialSecurity = $derived(
-		run.trials.some(
-			(trial) => trial.security_score !== null && trial.security_score !== undefined
-		)
+		run.trials.some((trial) => trial.security_score !== null && trial.security_score !== undefined)
 	);
 	const meanRunSecurity = $derived(
 		scoredTrials.length === 0
