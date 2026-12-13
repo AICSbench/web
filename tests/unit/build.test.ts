@@ -578,13 +578,21 @@ describe('cache hit rate and repair rendering', () => {
 		const harnesses = html(built.dir, '/harnesses/');
 		expect(harnesses).toContain('Cache hit');
 		expect(harnesses).toContain('Avg repairs');
+		// The text of each /harnesses/ cell with this data-label, tags and spacing removed.
+		const cells = (label: string) =>
+			[...harnesses.matchAll(new RegExp(`data-label="${label}"[^>]*>([\\s\\S]*?)</td>`, 'g'))].map(
+				(match) =>
+					match[1]
+						.replace(/<[^>]+>/g, ' ')
+						.replace(/\s+/g, ' ')
+						.trim()
+			);
 		// codex: (600 + 1500) / (1000 + 2000) over 2 of its 17 verified trials.
-		expect(harnesses).toContain('70%');
-		expect(harnesses).toContain('(2/17 recorded)');
-		expect(harnesses).toContain('0.5');
+		expect(cells('Cache hit')).toContain('70% (2/17 recorded)');
+		expect(cells('Avg repairs')).toContain('0.5 (2/17 recorded)');
 		// claude: no token counts at all, so the cache hit rate is unavailable.
-		expect(harnesses).toContain('(0/10 recorded)');
-		expect(harnesses).toContain('2.0');
+		expect(cells('Cache hit')).toContain('unavailable (0/10 recorded)');
+		expect(cells('Avg repairs')).toContain('2.0 (2/10 recorded)');
 
 		const run = html(built.dir, '/runs/run-verified-001/');
 		expect(run).toContain('Mean repairs');
