@@ -2,6 +2,7 @@
 	import Link from '#lib/components/Link.svelte';
 	import Metric from '#lib/components/Metric.svelte';
 	import PageView from '#lib/components/PageView.svelte';
+	import ReproduceRun from '#lib/components/ReproduceRun.svelte';
 	import {
 		day,
 		duration,
@@ -167,6 +168,10 @@
 			</dd>
 		</dl>
 	</section>
+
+	{#if data.page.reproduce}
+		<ReproduceRun reproduce={data.page.reproduce} />
+	{/if}
 
 	<section class="card" aria-labelledby="stack-summary">
 		<h2 id="stack-summary">Summary by stack</h2>

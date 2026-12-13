@@ -679,3 +679,75 @@ describe('builds that must fail', () => {
 		expect(result.output).toContain('/nowhere/');
 	});
 });
+
+describe('reproduce this run', () => {
+	const TEXT = [
+		'# Reproduce run run-verified-001 · aicsbench 0.1.0 (3547a18)',
+		'uvx aicsbench run \\',
+		'  --agents codex:gpt-6-luna,claude:claude-opus-5-5 \\',
+		"  --task 'task-management-api' \\",
+		'  --seed 7'
+	].join('\n');
+
+	it('prints the exported command, its notes escaped, and nothing on runs without one', () => {
+		const dir = editedExport((json) =>
+			json('pages.json', (data) => {
+				const run = data.pages.find(
+					(page: { path: string }) => page.path === '/runs/run-verified-001/'
+				);
+				run.reproduce = {
+					kind: 'command',
+					text: TEXT,
+					notes: [`Bring your own credentials. ${XSS}`]
+				};
+			})
+		);
+		const result = build(dir);
+		if (result.status !== 0) throw new Error(result.output);
+		const run = html(result.dir, '/runs/run-verified-001/');
+		expect(run).toContain('Reproduce this run');
+		expect(run).toContain('--agents codex:gpt-6-luna,claude:claude-opus-5-5 \\');
+		expect(run).toContain("--task 'task-management-api'");
+		expect(run).toContain('--seed 7</code></pre>');
+		expect(run).toContain('Bring your own credentials. &lt;script>');
+		expect(run).not.toContain(`credentials. ${XSS}`);
+		expect(html(result.dir, '/runs/run-community-001/')).not.toContain('Reproduce this run');
+	});
+
+	it('explains a run that reruns its recorded configuration', () => {
+		const dir = editedExport((json) =>
+			json('pages.json', (data) => {
+				const run = data.pages.find(
+					(page: { path: string }) => page.path === '/runs/run-verified-001/'
+				);
+				run.reproduce = {
+					kind: 'gateway',
+					text: "jq '.experiment' manifest.json > experiment.json",
+					notes: []
+				};
+			})
+		);
+		const result = build(dir);
+		if (result.status !== 0) throw new Error(result.output);
+		const run = html(result.dir, '/runs/run-verified-001/');
+		expect(run).toContain('This run used a custom endpoint');
+		expect(run).toContain("jq '.experiment' manifest.json > experiment.json");
+		expect(run).not.toContain('class="notes"');
+	});
+
+	it('fails on a reproduce block that breaks the schema', () => {
+		const dir = editedExport((json) =>
+			json('pages.json', (data) => {
+				const run = data.pages.find(
+					(page: { path: string }) => page.path === '/runs/run-verified-001/'
+				);
+				run.reproduce = { kind: 'shell', text: 'x', notes: [] };
+			})
+		);
+		const result = build(dir);
+		expect(result.status).not.toBe(0);
+		expect(result.output).toMatch(
+			/pages\.json: does not match schema\/pages\.schema\.json: .*reproduce/
+		);
+	});
+});
