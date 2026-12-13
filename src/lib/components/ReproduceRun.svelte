@@ -48,7 +48,7 @@
 	</p>
 	{#if reproduce.notes.length > 0}
 		<ul class="notes">
-			{#each reproduce.notes as note (note)}
+			{#each reproduce.notes as note, index (index)}
 				<li>{note}</li>
 			{/each}
 		</ul>

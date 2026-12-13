@@ -692,6 +692,8 @@ describe('reproduce this run', () => {
 		);
 		const result = build(dir);
 		expect(result.status).not.toBe(0);
-		expect(result.output).toContain('pages.json');
+		expect(result.output).toMatch(
+			/pages\.json: does not match schema\/pages\.schema\.json: .*reproduce/
+		);
 	});
 });
