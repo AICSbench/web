@@ -6,6 +6,7 @@
 		day,
 		duration,
 		estimatedUsd,
+		meanCount,
 		percent,
 		providerLabel,
 		securityBadgeTier,
@@ -176,10 +177,10 @@
 				? 'stack + harness + model combination'
 				: 'stack + harness + model combinations'}. Each combination has its own row. Mean agent time
 			covers timed passed trials; rate-limited trials are excluded. Mean total tokens includes all
-			trials with recorded token usage, regardless of outcome. Mean estimated API cost includes only
-			priced trials and is not a bill. See the <Link path="/methodology/">
-				pricing methodology
-			</Link>.
+			trials with recorded token usage, regardless of outcome. Cache hit is cached input tokens over
+			input tokens, summed over the trials that reported both. Mean repairs covers trials that
+			recorded a repair count. Mean estimated API cost includes only priced trials and is not a
+			bill. See the <Link path="/methodology/">pricing methodology</Link>.
 		</p>
 		<!-- A scrollable region must be focusable so keyboard users can scroll it (WCAG 2.1.1). -->
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -195,6 +196,8 @@
 						<th scope="col" class="num">Pass rate</th>
 						<th scope="col" class="num">Mean agent time</th>
 						<th scope="col" class="num">Mean total tokens</th>
+						<th scope="col" class="num">Cache hit</th>
+						<th scope="col" class="num">Mean repairs</th>
 						<th scope="col" class="num">Mean est. API cost</th>
 						{#if hasSecurity}
 							<th scope="col" class="num">Mean security</th>
@@ -224,6 +227,14 @@
 								<td class="num">
 									<Metric value={row.mean_total_tokens} format={meanTokens} />
 									<span class="sub">({row.token_samples}/{row.trials} recorded)</span>
+								</td>
+								<td class="num">
+									<Metric value={row.cache_hit_rate} format={percent} />
+									<span class="sub nowrap">({row.cache_samples}/{row.trials} recorded)</span>
+								</td>
+								<td class="num">
+									<Metric value={row.mean_repairs} format={meanCount} />
+									<span class="sub nowrap">({row.repair_samples}/{row.trials} recorded)</span>
 								</td>
 								<td class="num">
 									<Metric value={row.estimatedCostUsd} format={estimatedUsd} />
@@ -312,6 +323,8 @@
 									<th scope="col" class="num">Security</th>
 								{/if}
 								<th scope="col" class="num">Tokens</th>
+								<th scope="col" class="num">Cache hit</th>
+								<th scope="col" class="num">Repairs</th>
 								<th scope="col" class="num">Reported cost</th>
 								<th scope="col" class="num">Est. API cost</th>
 							</tr>
@@ -398,6 +411,8 @@
 										</td>
 									{/if}
 									<td class="num"><Metric value={trial.total_tokens} format={tokens} /></td>
+									<td class="num"><Metric value={trial.cacheHitRate} format={percent} /></td>
+									<td class="num"><Metric value={trial.repairs} format={String} /></td>
 									<td class="num"><Metric value={trial.cost_usd} format={usd} /></td>
 									<td class="num">
 										<Metric value={trial.estimatedCostUsd} format={estimatedUsd} />

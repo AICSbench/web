@@ -6,6 +6,7 @@ import { loadExport } from '../load-export.ts';
 import { MODEL_CATALOG, baselineTier, modelForTrialId } from '../models/catalog.ts';
 import { summarizeModelResults } from '../models/results.ts';
 import type { Page, TrialRow } from '../types/export.ts';
+import { summarizeCacheHitRate, summarizeRepairs } from '../usage-metrics.ts';
 import { absolute, breadcrumbJsonLd } from './pages.ts';
 
 export const DIRECTORY_PATHS = ['/harnesses/', '/stacks/'] as const;
@@ -20,6 +21,11 @@ export interface HarnessSummary {
 	meanTokens: number | null;
 	estimatedCostUsd: number | null;
 	pricedTrials: number;
+	/** Token-weighted cached share of input tokens; null when no trial reported both counts. */
+	cacheHitRate: number | null;
+	cacheSamples: number;
+	meanRepairs: number | null;
+	repairSamples: number;
 	securitySamples: number;
 	meanSecurityScore: number | null;
 	meanSecurityRawScore: number | null;
@@ -40,6 +46,11 @@ export interface StackSummary {
 	meanTokens: number | null;
 	estimatedCostUsd: number | null;
 	pricedTrials: number;
+	/** Token-weighted cached share of input tokens; null when no trial reported both counts. */
+	cacheHitRate: number | null;
+	cacheSamples: number;
+	meanRepairs: number | null;
+	repairSamples: number;
 	securitySamples: number;
 	meanSecurityScore: number | null;
 	meanSecurityRawScore: number | null;
@@ -88,6 +99,11 @@ export interface AgentSummary {
 	meanTokens: number | null;
 	estimatedCostUsd: number | null;
 	pricedTrials: number;
+	/** Token-weighted cached share of input tokens; null when no trial reported both counts. */
+	cacheHitRate: number | null;
+	cacheSamples: number;
+	meanRepairs: number | null;
+	repairSamples: number;
 	securitySamples: number;
 	meanSecurityScore: number | null;
 	meanSecurityRawScore: number | null;
@@ -227,6 +243,8 @@ function summarizeTrialMetrics(rows: readonly TrialRow[]) {
 		stdevSeconds: stdev(timed),
 		meanTokens: mean(tokenSamples),
 		...summarizeEstimatedCost(rows.map(estimateTrialCostUsd)),
+		...summarizeCacheHitRate(rows),
+		...summarizeRepairs(rows),
 		securitySamples: securityScores.length,
 		meanSecurityScore: mean(securityScores),
 		meanSecurityRawScore: mean(securityRawScores)

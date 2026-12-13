@@ -95,6 +95,37 @@ describe('groupRunTrials', () => {
 		).toBe(6);
 	});
 
+	it('adds cache hit rate and repairs per combination and per trial, never as zero', () => {
+		const groups = groupRunTrials([
+			trial({ trial_id: 'a', input_tokens: 1000, cached_input_tokens: 600, repair_iterations: 0 }),
+			trial({ trial_id: 'b', input_tokens: 2000, cached_input_tokens: 1500, repair_iterations: 1 }),
+			trial({
+				trial_id: 'c',
+				input_tokens: 500,
+				cached_input_tokens: 900,
+				repair_iterations: null
+			}),
+			trial({ trial_id: 'd', harness: 'claude', model: 'claude-opus-5-5' })
+		]);
+		const [claude, codex] = groups[0].rows;
+		expect(codex).toMatchObject({
+			cache_hit_rate: 2100 / 3000,
+			cache_samples: 2,
+			mean_repairs: 0.5,
+			repair_samples: 2
+		});
+		expect(claude).toMatchObject({
+			cache_hit_rate: null,
+			cache_samples: 0,
+			mean_repairs: null,
+			repair_samples: 0
+		});
+		const byId = Object.fromEntries(groups[0].trials.map((row) => [row.trial_id, row]));
+		expect(byId.a).toMatchObject({ cacheHitRate: 0.6, repairs: 0 });
+		expect(byId.b).toMatchObject({ cacheHitRate: 0.75, repairs: 1 });
+		expect(byId.c).toMatchObject({ cacheHitRate: null, repairs: null });
+	});
+
 	it('averages agent time over passed trials only, and reports unavailable instead of zero', () => {
 		const groups = groupRunTrials([
 			trial({ trial_id: 'passed-1', agent_seconds: 100 }),

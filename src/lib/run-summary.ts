@@ -5,6 +5,12 @@
 import { duration, percent } from './format.ts';
 import { estimateTrialCostUsd, summarizeEstimatedCost } from './server/directories.ts';
 import type { TrialRow } from './types/export.ts';
+import {
+	summarizeCacheHitRate,
+	summarizeRepairs,
+	trialCacheHitRate,
+	trialRepairs
+} from './usage-metrics.ts';
 
 export interface RunSummaryRow {
 	stack: string;
@@ -20,6 +26,11 @@ export interface RunSummaryRow {
 	mean_total_tokens: number | null;
 	estimatedCostUsd: number | null;
 	pricedTrials: number;
+	/** Token-weighted cached share of input tokens over `cache_samples` trials. */
+	cache_hit_rate: number | null;
+	cache_samples: number;
+	mean_repairs: number | null;
+	repair_samples: number;
 	security_samples: number;
 	mean_security_score: number | null;
 	mean_security_raw_score: number | null;
@@ -30,12 +41,27 @@ export interface RunSummaryRow {
 export interface RunStackGroup {
 	stack: string;
 	/** The stack's trials in the export's order. */
-	trials: (TrialRow & { estimatedCostUsd: number | null })[];
+	trials: (TrialRow & {
+		estimatedCostUsd: number | null;
+		cacheHitRate: number | null;
+		repairs: number | null;
+	})[];
 	rows: RunSummaryRow[];
 }
 
 function compareText(a: string, b: string): number {
 	return a < b ? -1 : a > b ? 1 : 0;
+}
+
+function cacheAndRepairs(trials: readonly TrialRow[]) {
+	const cache = summarizeCacheHitRate(trials);
+	const repairs = summarizeRepairs(trials);
+	return {
+		cache_hit_rate: cache.cacheHitRate,
+		cache_samples: cache.cacheSamples,
+		mean_repairs: repairs.meanRepairs,
+		repair_samples: repairs.repairSamples
+	};
 }
 
 /** Group a run's trials by stack, then by harness + model, with pass and timing stats. */
@@ -118,6 +144,7 @@ export function groupRunTrials(trials: TrialRow[]): RunStackGroup[] {
 								? null
 								: tokens.reduce((sum, total) => sum + total, 0) / tokens.length,
 						...summarizeEstimatedCost(combination.map(estimateTrialCostUsd)),
+						...cacheAndRepairs(combination),
 						security_samples: securityScores.length,
 						mean_security_score:
 							securityScores.length === 0
@@ -146,7 +173,9 @@ export function groupRunTrials(trials: TrialRow[]): RunStackGroup[] {
 				stack,
 				trials: stackTrials.map((trial) => ({
 					...trial,
-					estimatedCostUsd: estimateTrialCostUsd(trial)
+					estimatedCostUsd: estimateTrialCostUsd(trial),
+					cacheHitRate: trialCacheHitRate(trial),
+					repairs: trialRepairs(trial)
 				})),
 				rows
 			};

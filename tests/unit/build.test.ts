@@ -552,6 +552,52 @@ describe('security score rendering', () => {
 	});
 });
 
+describe('cache hit rate and repair rendering', () => {
+	it('shows recorded values and keeps missing ones unavailable', () => {
+		const dir = editedExport((json) => {
+			json('data/trials.json', (rows) => {
+				for (const row of rows) {
+					if (row.run_id !== 'run-verified-001') continue;
+					if (row.trial_id === 'trial-001') {
+						row.input_tokens = 1000;
+						row.cached_input_tokens = 600;
+						row.repair_iterations = 0;
+					} else if (row.trial_id === 'trial-002') {
+						row.input_tokens = 2000;
+						row.cached_input_tokens = 1500;
+						row.repair_iterations = 1;
+					} else if (row.harness === 'claude') {
+						row.repair_iterations = 2;
+					}
+				}
+			});
+		});
+		const built = build(dir);
+		expect(built.status, built.output).toBe(0);
+
+		const harnesses = html(built.dir, '/harnesses/');
+		expect(harnesses).toContain('Cache hit');
+		expect(harnesses).toContain('Avg repairs');
+		// codex: (600 + 1500) / (1000 + 2000) over 2 of its 17 verified trials.
+		expect(harnesses).toContain('70%');
+		expect(harnesses).toContain('(2/17 recorded)');
+		expect(harnesses).toContain('0.5');
+		// claude: no token counts at all, so the cache hit rate is unavailable.
+		expect(harnesses).toContain('(0/10 recorded)');
+		expect(harnesses).toContain('2.0');
+
+		const run = html(built.dir, '/runs/run-verified-001/');
+		expect(run).toContain('Mean repairs');
+		expect(run).toContain('(2/3 recorded)');
+		expect(run).toContain('60%');
+		expect(run).toContain('75%');
+
+		const methodology = html(built.dir, '/methodology/');
+		expect(methodology).toContain('<dt>Cache hit</dt>');
+		expect(methodology).toContain('<dt>Repairs</dt>');
+	});
+});
+
 describe('export without submissions', () => {
 	it('builds the listed pages and the model catalog without inventing results', () => {
 		const dir = editedExport((json) => {
