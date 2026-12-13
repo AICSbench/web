@@ -3,29 +3,38 @@
 	import Link from '#lib/components/Link.svelte';
 	import Metric from '#lib/components/Metric.svelte';
 	import SeoHead from '#lib/components/SeoHead.svelte';
-	import { compactTokens, duration, estimatedUsd, percent } from '#lib/format.ts';
+	import { compactTokens, duration, estimatedUsd, meanCount, percent } from '#lib/format.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
 	let query = $state('');
-	let sortKey = $state<'passRate' | 'meanSeconds' | 'meanTokens' | 'estimatedCostUsd' | 'trials'>(
-		'passRate'
-	);
+	type SortKey =
+		| 'passRate'
+		| 'meanSeconds'
+		| 'meanTokens'
+		| 'cacheHitRate'
+		| 'meanRepairs'
+		| 'estimatedCostUsd'
+		| 'trials';
+	// Higher is better for these keys, so they sort descending first.
+	const DESCENDING_FIRST: readonly SortKey[] = ['passRate', 'cacheHitRate', 'trials'];
+
+	let sortKey = $state<SortKey>('passRate');
 	let sortAsc = $state(false);
 
-	function toggleSort(key: typeof sortKey) {
+	function toggleSort(key: SortKey) {
 		if (sortKey === key) sortAsc = !sortAsc;
 		else {
 			sortKey = key;
-			sortAsc = key !== 'passRate' && key !== 'trials';
+			sortAsc = !DESCENDING_FIRST.includes(key);
 		}
 	}
 
 	function handleMobileSort(value: string) {
-		const key = value as typeof sortKey;
+		const key = value as SortKey;
 		sortKey = key;
-		sortAsc = key !== 'passRate' && key !== 'trials';
+		sortAsc = !DESCENDING_FIRST.includes(key);
 	}
 
 	const filtered = $derived.by(() => {
@@ -62,8 +71,8 @@
 <header class="page-header">
 	<h1 id="harnesses-heading">Harnesses</h1>
 	<p class="lead">
-		CLI coding agents compared across verified AICSbench trials. Sort by mean tokens, cost, or agent
-		time to see which harness runs most efficiently.
+		CLI coding agents compared across verified AICSbench trials. Sort by mean tokens, cache hit
+		rate, repairs, cost, or agent time to see which harness runs most efficiently.
 	</p>
 </header>
 
@@ -85,6 +94,8 @@
 				<option value="passRate">Pass rate</option>
 				<option value="meanSeconds">Mean agent time</option>
 				<option value="meanTokens">Mean tokens</option>
+				<option value="cacheHitRate">Cache hit</option>
+				<option value="meanRepairs">Avg repairs</option>
 				<option value="estimatedCostUsd">Est. API cost</option>
 			</select>
 		</label>
@@ -102,7 +113,8 @@
 		<div class="table-scroll" role="region" aria-labelledby="harnesses-heading" tabindex="0">
 			<table class="stacked-table">
 				<caption class="visually-hidden">
-					Verified coding harnesses with pass rate, agent time, token usage, and cost
+					Verified coding harnesses with pass rate, agent time, token usage, cache hit rate, repair
+					iterations, and cost
 				</caption>
 				<thead>
 					<tr>
@@ -120,6 +132,26 @@
 						<th scope="col" class="num">
 							<button type="button" class="sort-btn" onclick={() => toggleSort('meanTokens')}>
 								Mean tokens {sortKey === 'meanTokens' ? (sortAsc ? '↑' : '↓') : ''}
+							</button>
+						</th>
+						<th scope="col" class="num">
+							<button
+								type="button"
+								class="sort-btn"
+								title="Cached input tokens divided by input tokens, summed over the trials that reported both."
+								onclick={() => toggleSort('cacheHitRate')}
+							>
+								Cache hit {sortKey === 'cacheHitRate' ? (sortAsc ? '↑' : '↓') : ''}
+							</button>
+						</th>
+						<th scope="col" class="num">
+							<button
+								type="button"
+								class="sort-btn"
+								title="Mean repair iterations after failed acceptance tests, over the trials that recorded a count."
+								onclick={() => toggleSort('meanRepairs')}
+							>
+								Avg repairs {sortKey === 'meanRepairs' ? (sortAsc ? '↑' : '↓') : ''}
 							</button>
 						</th>
 						<th scope="col" class="num">
@@ -167,6 +199,14 @@
 							<td class="num" data-label="Mean tokens">
 								<Metric value={entry.meanTokens} format={compactTokens} />
 							</td>
+							<td class="num" data-label="Cache hit">
+								<Metric value={entry.cacheHitRate} format={percent} />
+								<span class="sub nowrap">({entry.cacheSamples}/{entry.trials} recorded)</span>
+							</td>
+							<td class="num" data-label="Avg repairs">
+								<Metric value={entry.meanRepairs} format={meanCount} />
+								<span class="sub nowrap">({entry.repairSamples}/{entry.trials} recorded)</span>
+							</td>
 							<td class="num" data-label="Est. API cost">
 								<Metric value={entry.estimatedCostUsd} format={estimatedUsd} />
 								<span class="sub nowrap">({entry.pricedTrials}/{entry.trials} priced)</span>
@@ -181,7 +221,7 @@
 						</tr>
 					{:else}
 						<tr>
-							<td colspan="6" class="unavailable">No harnesses match "{query}".</td>
+							<td colspan="8" class="unavailable">No harnesses match "{query}".</td>
 						</tr>
 					{/each}
 				</tbody>

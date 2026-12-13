@@ -21,6 +21,11 @@ export function duration(seconds: number): string {
 	return `${rest}s`;
 }
 
+/** A mean of whole counts to one decimal: 0.333 -> "0.3", 2 -> "2.0". */
+export function meanCount(value: number): string {
+	return value.toFixed(1);
+}
+
 /** 0.4213 -> "$0.42". */
 export function usd(value: number): string {
 	return value < 0.01 && value > 0 ? `$${value.toFixed(4)}` : `$${value.toFixed(2)}`;

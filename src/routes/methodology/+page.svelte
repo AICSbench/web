@@ -26,6 +26,22 @@
 				Mean and standard deviation of the agent's own execution time over the timed passed trials.
 				Leaderboards are ordered by it, lowest first.
 			</dd>
+			<dt>Cache hit</dt>
+			<dd>
+				Cached input tokens divided by input tokens, each summed over the trials that reported both
+				counts, so a long trial weighs more than a short one. The benchmark records every harness's
+				input as all input tokens, of which some were cached, so the share means the same for each
+				harness. What counts as cached is what the harness reports; some include cache writes as
+				well as cache reads. A trial with no counts, zero input, or more cached than input tokens is
+				left out.
+			</dd>
+			<dt>Repairs</dt>
+			<dd>
+				Repair iterations are the extra attempts a harness made after failing the acceptance tests,
+				up to the trial's repair budget. The summary shows the mean over trials that recorded a
+				count. Zero means the first attempt was final, and a run with no repair budget always
+				records zero.
+			</dd>
 			<dt>Mean cost</dt>
 			<dd>Mean reported cost in US dollars over the trials that reported one.</dd>
 			<dt>Security</dt>
