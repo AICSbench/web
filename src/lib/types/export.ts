@@ -64,6 +64,7 @@ export interface Page {
 	};
 	sections: Section[];
 	links: Link[];
+	reproduce?: Reproduce | null;
 }
 /**
  * This interface was referenced by `Pages`'s JSON-Schema
@@ -149,6 +150,19 @@ export interface MatrixOverall {
 export interface Link {
 	path: string;
 	label: string;
+}
+/**
+ * A run page's "Reproduce this run" block (AICSbench/web#30).
+ *
+ * The site renders ``text`` as is and copies it; it builds nothing.
+ *
+ * This interface was referenced by `Pages`'s JSON-Schema
+ * via the `definition` "Reproduce".
+ */
+export interface Reproduce {
+	kind: 'command' | 'config' | 'gateway';
+	text: string;
+	notes: string[];
 }
 
 // From schema/trials.schema.json
