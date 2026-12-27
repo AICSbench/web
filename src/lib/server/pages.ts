@@ -144,6 +144,9 @@ function breadcrumbsFor(page: Page, allPages: readonly Page[]): Crumb[] {
 	const has = (path: string) => allPages.some((candidate) => candidate.path === path);
 	const crumbs: Crumb[] = [{ label: 'Home', path: '/' }];
 	const task = page.params.task;
+	if (task && ['task', 'harness', 'model', 'stack'].includes(page.kind)) {
+		crumbs.push({ label: 'Tasks', path: '/tasks/' });
+	}
 	if (task && ['harness', 'model', 'stack'].includes(page.kind)) {
 		const taskPath = `/tasks/${task}/`;
 		crumbs.push(has(taskPath) ? { label: task, path: taskPath } : { label: task });

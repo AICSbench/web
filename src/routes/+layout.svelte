@@ -71,6 +71,10 @@
 				</Link>
 			</span>
 
+			<span class="nav-item" class:active={isActive('/tasks/')}>
+				<Link path="/tasks/" aria-current={isActive('/tasks/') ? 'page' : undefined}>Tasks</Link>
+			</span>
+
 			<div class="nav-dropdown" class:active={isActive('/models/')}>
 				<span class="nav-item has-caret" class:active={isActive('/models/')}>
 					<Link path="/models/" aria-current={isActive('/models/') ? 'page' : undefined}>
@@ -217,6 +221,7 @@
 			</p>
 			<p class="footer-links">
 				<Link path="/leaderboard/">Leaderboard</Link> ·
+				<Link path="/tasks/">Tasks</Link> ·
 				<Link path="/models/">Models</Link> ·
 				<Link path="/harnesses/">Harnesses</Link> ·
 				<Link path="/stacks/">Stacks</Link> ·

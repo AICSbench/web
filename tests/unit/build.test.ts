@@ -237,6 +237,68 @@ describe('fixture build', () => {
 		expect(attr(doc, /<meta property="og:description" content="([^"]+)"/)).toBe(meta);
 	});
 
+	it('lists every task on /tasks/ with its version, verified results and stacks', () => {
+		const doc = html(result.dir, '/tasks/');
+		expect(attr(doc, /<title>([^<]*)<\/title>/)).toContain('Benchmark Tasks');
+		expect(attr(doc, /<link rel="canonical" href="([^"]+)"/)).toBe(`${BASE_URL}tasks/`);
+		const blocks = jsonLdBlocks(doc);
+		expect(blocks).toHaveLength(1);
+		const data = JSON.parse(blocks[0]) as {
+			'@type': string;
+			mainEntity: { numberOfItems: number; itemListElement: { name: string; url: string }[] };
+		};
+		expect(data['@type']).toBe('CollectionPage');
+		expect(data.mainEntity.numberOfItems).toBe(5);
+		// Highest verified pass rate first; ties by name. misc-api has no name in meta.json.
+		expect(data.mainEntity.itemListElement.map((item) => item.name)).toEqual([
+			'misc-api',
+			'notes-api',
+			'URL Shortener API',
+			'Task Management REST API',
+			'auth-api'
+		]);
+		expect(data.mainEntity.itemListElement[3].url).toBe(`${BASE_URL}tasks/task-management-api/`);
+		expect(doc).toContain('Showing 5 of 5 tasks');
+
+		const rows = [...doc.matchAll(/<tr>([\s\S]*?)<\/tr>/g)]
+			.map((match) =>
+				match[1]
+					.replace(/<[^>]+>/g, ' ')
+					.replace(/\s+/g, ' ')
+					.trim()
+			)
+			.filter((row) => !row.includes('Pass rate'));
+		const row = (name: string) => rows.find((text) => text.startsWith(name));
+		// Two community trials of task-management-api are left out: 6 of its 7 verified ones pass.
+		expect(row('Task Management REST API')).toContain('v2');
+		expect(row('Task Management REST API')).toContain('85.7% (6/7)');
+		expect(row('Task Management REST API')).toContain('1 stack fastapi');
+		expect(row('URL Shortener API')).toContain('87.5% (7/8)');
+		expect(row('URL Shortener API')).toContain('2 stacks fastapi-latest, laravel');
+		// The fixture records no acceptance test counts.
+		expect(row('auth-api')).toContain('unavailable');
+		for (const id of ['auth-api', 'misc-api', 'notes-api', 'url-shortener-api'])
+			expect(doc).toMatch(new RegExp(`href="(\\.\\./)*tasks/${id}/"`));
+	});
+
+	it('puts /tasks/ in the breadcrumbs of task pages and their slices', () => {
+		for (const path of [
+			'/tasks/task-management-api/',
+			'/tasks/url-shortener-api/stacks/laravel/'
+		]) {
+			const crumbs = attr(
+				html(result.dir, path),
+				/<nav class="breadcrumb[^"]*"[^>]*>([\s\S]*?)<\/nav>/
+			);
+			expect(crumbs, path).toMatch(/href="(\.\.\/)*tasks\/"[^>]*>(<!---->)?Tasks</);
+		}
+		const runCrumbs = attr(
+			html(result.dir, '/runs/run-verified-001/'),
+			/<nav class="breadcrumb[^"]*"[^>]*>([\s\S]*?)<\/nav>/
+		);
+		expect(runCrumbs).not.toContain('>Tasks<');
+	});
+
 	it('writes a sitemap with every page and a robots.txt that points at it', () => {
 		const sitemap = readFileSync(join(result.dir, 'sitemap.xml'), 'utf8');
 		const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
@@ -635,6 +697,7 @@ describe('export without submissions', () => {
 		expect(html(result.dir, '/leaderboard/')).toContain('No verified runs yet.');
 		expect(html(result.dir, '/harnesses/')).toContain('No verified harness results yet.');
 		expect(html(result.dir, '/stacks/')).toContain('No verified stack results yet.');
+		expect(html(result.dir, '/tasks/')).toContain('No benchmark tasks yet.');
 		expect(html(result.dir, '/models/').match(/No verified results yet/g)).toHaveLength(
 			modelPaths().length - 1
 		);

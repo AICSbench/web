@@ -1,4 +1,4 @@
-// Build-time summaries for the /harnesses/ and /stacks/ directories, header
+// Build-time summaries for the /harnesses/, /stacks/ and /tasks/ directories, header
 // hover dropdowns, and homepage highlight cards. Every number comes directly
 // from verified trials in the current export.
 import type { Crumb } from '../breadcrumb.ts';
@@ -9,7 +9,7 @@ import type { Page, TrialRow } from '../types/export.ts';
 import { summarizeCacheHitRate, summarizeRepairs } from '../usage-metrics.ts';
 import { absolute, breadcrumbJsonLd } from './pages.ts';
 
-export const DIRECTORY_PATHS = ['/harnesses/', '/stacks/'] as const;
+export const DIRECTORY_PATHS = ['/harnesses/', '/stacks/', '/tasks/'] as const;
 
 export interface HarnessSummary {
 	name: string;
@@ -55,6 +55,31 @@ export interface StackSummary {
 	meanSecurityScore: number | null;
 	meanSecurityRawScore: number | null;
 	tasks: { task: string; path: string }[];
+	primaryPath: string;
+}
+
+export interface TaskSummary {
+	id: string;
+	/** The task's name from data/meta.json, or its id when the export has no name. */
+	name: string;
+	description: string | null;
+	/** The newest version in data/meta.json; every number below covers that version only. */
+	version: string;
+	/** Other versions data/meta.json lists for this task, newest first. */
+	olderVersions: string[];
+	trials: number;
+	passed: number;
+	passRate: number;
+	meanSeconds: number | null;
+	stdevSeconds: number | null;
+	meanTokens: number | null;
+	/** Acceptance tests in the suite, as recorded by the trials; null when none recorded it. */
+	testsTotal: number | null;
+	stacks: string[];
+	harnesses: string[];
+	models: string[];
+	/** The task's own page, or null when the export has none for it. */
+	path: string | null;
 	primaryPath: string;
 }
 
@@ -588,6 +613,93 @@ export function stackDirectoryData() {
 			dateModified: site.info.built_at,
 			breadcrumbs,
 			items: stacks
+		})
+	};
+}
+
+const byVersion = (a: string, b: string) =>
+	b.localeCompare(a, 'en', { numeric: true, sensitivity: 'base' });
+
+function summarizeTasks(
+	tasks: readonly {
+		id: string;
+		version: string;
+		name: string | null;
+		description: string | null;
+	}[],
+	trials: readonly TrialRow[],
+	pages: readonly Page[]
+): TaskSummary[] {
+	const ids = [...new Set(tasks.map((task) => task.id))];
+	return ids
+		.map((id) => {
+			const versions = tasks
+				.filter((task) => task.id === id)
+				.sort((a, b) => byVersion(a.version, b.version));
+			const latest = versions[0];
+			const named = versions.find((task) => task.name);
+			const described = versions.find((task) => task.description);
+			const rows = trials.filter((row) => row.task === id && row.task_version === latest.version);
+			const testCounts = rows
+				.map((row) => row.tests_total)
+				.filter((count): count is number => count !== null && count !== undefined);
+			const taskPath = `/tasks/${id}/`;
+			const path = pages.some((page) => page.kind === 'task' && page.path === taskPath)
+				? taskPath
+				: null;
+			const metrics = summarizeTrialMetrics(rows);
+			return {
+				id,
+				name: named?.name ?? id,
+				description: described?.description ?? null,
+				version: latest.version,
+				olderVersions: [...new Set(versions.slice(1).map((task) => task.version))].filter(
+					(version) => version !== latest.version
+				),
+				trials: metrics.trials,
+				passed: metrics.passed,
+				passRate: metrics.passRate,
+				meanSeconds: metrics.meanSeconds,
+				stdevSeconds: metrics.stdevSeconds,
+				meanTokens: metrics.meanTokens,
+				testsTotal: testCounts.length > 0 ? Math.max(...testCounts) : null,
+				stacks: [...new Set(rows.map((row) => row.stack))].sort(),
+				harnesses: [...new Set(rows.map((row) => row.harness))].sort(),
+				models: [...new Set(rows.map((row) => row.model))].sort(),
+				path,
+				primaryPath: path ?? '/tasks/'
+			};
+		})
+		.sort((a, b) => {
+			if (a.trials > 0 !== b.trials > 0) return a.trials > 0 ? -1 : 1;
+			if (b.passRate !== a.passRate) return b.passRate - a.passRate;
+			return a.name.localeCompare(b.name);
+		});
+}
+
+export function taskDirectoryData() {
+	const site = loadExport();
+	const verifiedTrials = site.trials.filter((trial) => trial.verified);
+	const url = absolute('/tasks/');
+	const title = 'Benchmark Tasks: Difficulty & Coverage';
+	const description =
+		'Browse every AICSbench task with its latest version, verified pass rate, mean agent time, acceptance test count, and the stacks it has been tested on.';
+	const tasks = summarizeTasks(site.meta.tasks, verifiedTrials, site.pages);
+	const breadcrumbs: Crumb[] = [{ label: 'Home', path: '/' }, { label: 'Tasks' }];
+	return {
+		tasks,
+		canonical: url,
+		ogImage: absolute('/og-image.png'),
+		breadcrumbs,
+		title,
+		description,
+		jsonLd: directoryJsonLd({
+			title,
+			description,
+			url,
+			dateModified: site.info.built_at,
+			breadcrumbs,
+			items: tasks
 		})
 	};
 }

@@ -31,6 +31,21 @@ test.describe('without JavaScript', () => {
 		);
 	});
 
+	test('the tasks directory lists every task and links to its page', async ({ page }) => {
+		await page.goto('/tasks/');
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Benchmark Tasks');
+		const table = page.getByRole('table', { name: /Benchmark tasks with latest version/ });
+		await expect(table.getByRole('row')).toHaveCount(6);
+		await expect(page.getByText('Showing 5 of 5 tasks')).toBeVisible();
+		await table.getByRole('link', { name: 'URL Shortener API' }).click();
+		await expect(page).toHaveURL(/\/tasks\/url-shortener-api\/$/);
+		await page
+			.getByRole('navigation', { name: 'Breadcrumb' })
+			.getByRole('link', { name: 'Tasks' })
+			.click();
+		await expect(page).toHaveURL(/\/tasks\/$/);
+	});
+
 	test('the compare page explains it needs JavaScript', async ({ page }) => {
 		await page.goto('/compare/');
 		await expect(page.locator('#compare-fallback')).toContainText('needs JavaScript');
@@ -327,5 +342,26 @@ test.describe('the compare page', () => {
 		await expect(page.getByText('No results in this section.')).toBeVisible();
 		await page.goto(`${url}GPT-6-LUNA`);
 		await expect(page.getByRole('table')).toContainText('openai/gpt-6-luna');
+	});
+});
+
+test.describe('the tasks directory', () => {
+	test('filters by task or stack and sorts by column', async ({ page }) => {
+		await page.goto('/tasks/');
+		const table = page.getByRole('table', { name: /Benchmark tasks with latest version/ });
+		const search = page.getByRole('searchbox', { name: 'Filter tasks' });
+
+		await search.fill('laravel');
+		await expect(page.getByText('Showing 1 of 5 tasks')).toBeVisible();
+		await expect(table.getByRole('row')).toHaveCount(2);
+		await expect(table.getByRole('row').nth(1)).toContainText('URL Shortener API');
+
+		await search.fill('no such task');
+		await expect(table.getByText('No tasks match the current filter.')).toBeVisible();
+
+		await search.fill('');
+		await table.getByRole('button', { name: /^Trials/ }).click();
+		await expect(table.getByRole('row').nth(1)).toContainText('URL Shortener API');
+		await expect(table.getByRole('row').nth(1)).toContainText('8');
 	});
 });
