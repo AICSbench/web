@@ -351,6 +351,10 @@ test.describe('the tasks directory', () => {
 		const table = page.getByRole('table', { name: /Benchmark tasks with latest version/ });
 		const search = page.getByRole('searchbox', { name: 'Filter tasks' });
 
+		await search.fill('URL Shortener');
+		await expect(page.getByText('Showing 1 of 5 tasks')).toBeVisible();
+		await expect(table.getByRole('row').nth(1)).toContainText('URL Shortener API');
+
 		await search.fill('laravel');
 		await expect(page.getByText('Showing 1 of 5 tasks')).toBeVisible();
 		await expect(table.getByRole('row')).toHaveCount(2);

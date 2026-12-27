@@ -44,7 +44,7 @@
 			.slice()
 			.sort((a, b) => {
 				// Tasks without verified trials have no pass rate to rank, so they stay last.
-				if (a.trials > 0 !== b.trials > 0) return a.trials > 0 ? -1 : 1;
+				if (sortKey === 'passRate' && a.trials > 0 !== b.trials > 0) return a.trials > 0 ? -1 : 1;
 				const av = sortValue(a) ?? (sortAsc ? Infinity : -Infinity);
 				const bv = sortValue(b) ?? (sortAsc ? Infinity : -Infinity);
 				if (av !== bv) return sortAsc ? av - bv : bv - av;
@@ -53,6 +53,8 @@
 	});
 
 	const arrow = (key: SortKey) => (sortKey === key ? (sortAsc ? '↑' : '↓') : '');
+	const ariaSort = (key: SortKey) =>
+		sortKey === key ? (sortAsc ? 'ascending' : 'descending') : undefined;
 </script>
 
 <SeoHead
@@ -91,6 +93,16 @@
 				<option value="trials">Trials</option>
 			</select>
 		</label>
+		<button
+			type="button"
+			class="mobile-sort pill-btn"
+			aria-label={sortAsc
+				? 'Sorted ascending; sort descending'
+				: 'Sorted descending; sort ascending'}
+			onclick={() => (sortAsc = !sortAsc)}
+		>
+			{sortAsc ? '↑ Ascending' : '↓ Descending'}
+		</button>
 		<input
 			type="search"
 			class="search-input"
@@ -113,27 +125,27 @@
 					<tr>
 						<th scope="col">Task</th>
 						<th scope="col">Version</th>
-						<th scope="col">
+						<th scope="col" aria-sort={ariaSort('passRate')}>
 							<button type="button" class="sort-btn" onclick={() => toggleSort('passRate')}>
 								Pass rate {arrow('passRate')}
 							</button>
 						</th>
-						<th scope="col" class="num">
+						<th scope="col" class="num" aria-sort={ariaSort('meanSeconds')}>
 							<button type="button" class="sort-btn" onclick={() => toggleSort('meanSeconds')}>
 								Mean agent time {arrow('meanSeconds')}
 							</button>
 						</th>
-						<th scope="col" class="num">
+						<th scope="col" class="num" aria-sort={ariaSort('testsTotal')}>
 							<button type="button" class="sort-btn" onclick={() => toggleSort('testsTotal')}>
 								Acceptance tests {arrow('testsTotal')}
 							</button>
 						</th>
-						<th scope="col">
+						<th scope="col" aria-sort={ariaSort('stackCount')}>
 							<button type="button" class="sort-btn" onclick={() => toggleSort('stackCount')}>
 								Tested stacks {arrow('stackCount')}
 							</button>
 						</th>
-						<th scope="col" class="num">
+						<th scope="col" class="num" aria-sort={ariaSort('trials')}>
 							<button type="button" class="sort-btn" onclick={() => toggleSort('trials')}>
 								Trials {arrow('trials')}
 							</button>

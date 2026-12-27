@@ -2,6 +2,7 @@
 // hover dropdowns, and homepage highlight cards. Every number comes directly
 // from verified trials in the current export.
 import type { Crumb } from '../breadcrumb.ts';
+import { compareVersions } from '../compare/filters.ts';
 import { loadExport } from '../load-export.ts';
 import { MODEL_CATALOG, baselineTier, modelForTrialId } from '../models/catalog.ts';
 import { summarizeModelResults } from '../models/results.ts';
@@ -617,9 +618,6 @@ export function stackDirectoryData() {
 	};
 }
 
-const byVersion = (a: string, b: string) =>
-	b.localeCompare(a, 'en', { numeric: true, sensitivity: 'base' });
-
 function summarizeTasks(
 	tasks: readonly {
 		id: string;
@@ -635,7 +633,7 @@ function summarizeTasks(
 		.map((id) => {
 			const versions = tasks
 				.filter((task) => task.id === id)
-				.sort((a, b) => byVersion(a.version, b.version));
+				.sort((a, b) => compareVersions(b.version, a.version));
 			const latest = versions[0];
 			const named = versions.find((task) => task.name);
 			const described = versions.find((task) => task.description);

@@ -296,7 +296,7 @@ describe('fixture build', () => {
 			html(result.dir, '/runs/run-verified-001/'),
 			/<nav class="breadcrumb[^"]*"[^>]*>([\s\S]*?)<\/nav>/
 		);
-		expect(runCrumbs).not.toContain('>Tasks<');
+		expect(runCrumbs).not.toMatch(/>(<!---->)?Tasks(<!---->)?</);
 	});
 
 	it('writes a sitemap with every page and a robots.txt that points at it', () => {
